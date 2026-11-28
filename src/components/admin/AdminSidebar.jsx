@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { 
   LayoutDashboard, 
@@ -25,8 +25,10 @@ import assets from '../../assets';
 export const AdminSidebar = ({ isOpen, onClose }) => {
   const { logout } = useAuth();
   const navigate = useNavigate();
+  const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
 
   const handleSignOut = () => {
+    setShowSignOutConfirm(false);
     logout('admin');
     navigate('/admin/login', { replace: true });
   };
@@ -178,7 +180,7 @@ export const AdminSidebar = ({ isOpen, onClose }) => {
         <div className="p-4 border-t border-white/15 shrink-0 bg-[#1A4B63]/90 backdrop-blur-md">
           <button
             type="button"
-            onClick={handleSignOut}
+            onClick={() => setShowSignOutConfirm(true)}
             className="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-2xl text-sm font-black text-white bg-gradient-to-r from-red-600 via-rose-600 to-red-700 hover:from-red-500 hover:via-rose-500 hover:to-red-600 border border-red-400/40 shadow-lg shadow-red-950/40 hover:shadow-xl hover:shadow-red-950/60 hover:-translate-y-0.5 active:translate-y-0 active:scale-98 transition-all duration-200 cursor-pointer group"
           >
             <div className="w-7 h-7 rounded-xl bg-white/20 flex items-center justify-center shrink-0 border border-white/30 group-hover:bg-white/30 transition-colors shadow-inner">
@@ -191,6 +193,48 @@ export const AdminSidebar = ({ isOpen, onClose }) => {
         </div>
 
       </aside>
+
+      {showSignOutConfirm && (
+        <div
+          className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+          onClick={() => setShowSignOutConfirm(false)}
+        >
+          <section
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="admin-signout-title"
+            aria-describedby="admin-signout-description"
+            className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-rose-100 text-rose-600">
+              <LogOut className="h-6 w-6" />
+            </div>
+            <h2 id="admin-signout-title" className="text-lg font-extrabold text-slate-900">
+              Sign out?
+            </h2>
+            <p id="admin-signout-description" className="mt-2 text-sm text-slate-600">
+              Are you sure you want to sign out of the admin session?
+            </p>
+            <div className="mt-6 flex justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => setShowSignOutConfirm(false)}
+                className="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-100"
+              >
+                No
+              </button>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-rose-700"
+              >
+                Yes, Sign Out
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </>
   );
 };
