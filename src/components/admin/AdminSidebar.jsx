@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink, Link } from 'react-router-dom';
+import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { 
   LayoutDashboard, 
   Package, 
@@ -24,6 +24,12 @@ import assets from '../../assets';
 
 export const AdminSidebar = ({ isOpen, onClose }) => {
   const { logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleSignOut = () => {
+    logout('admin');
+    navigate('/admin/login', { replace: true });
+  };
 
   const navSections = [
     {
@@ -171,7 +177,8 @@ export const AdminSidebar = ({ isOpen, onClose }) => {
         {/* Footer Actions */}
         <div className="p-4 border-t border-white/15 shrink-0 bg-[#1A4B63]/90 backdrop-blur-md">
           <button
-            onClick={logout}
+            type="button"
+            onClick={handleSignOut}
             className="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-2xl text-sm font-black text-white bg-gradient-to-r from-red-600 via-rose-600 to-red-700 hover:from-red-500 hover:via-rose-500 hover:to-red-600 border border-red-400/40 shadow-lg shadow-red-950/40 hover:shadow-xl hover:shadow-red-950/60 hover:-translate-y-0.5 active:translate-y-0 active:scale-98 transition-all duration-200 cursor-pointer group"
           >
             <div className="w-7 h-7 rounded-xl bg-white/20 flex items-center justify-center shrink-0 border border-white/30 group-hover:bg-white/30 transition-colors shadow-inner">
