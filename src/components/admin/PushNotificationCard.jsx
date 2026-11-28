@@ -1,9 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { Bell, BellRing, CheckCircle2, AlertCircle, Sparkles, Send } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Bell, BellRing, CheckCircle2, AlertCircle, Sparkles } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { api } from '../../utils/api';
-import { VAPID_KEY, app } from '../../services/firebase';
-import { playNotificationSound } from '../../hooks/useFCM';
+import { registerAdminPush } from '../../services/adminPush';
 
 export default function PushNotificationCard() {
   const { showToast } = useToast();
@@ -11,11 +10,7 @@ export default function PushNotificationCard() {
   const [loading, setLoading] = useState(false);
 
   const checkPermission = () => {
-    if (typeof window !== 'undefined' && 'Notification' in window) {
-      setPermission(Notification.permission);
-    } else {
-      setPermission('unsupported');
-    }
+    setPermission(typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported');
   };
 
   useEffect(() => {
@@ -23,224 +18,98 @@ export default function PushNotificationCard() {
   }, []);
 
   const handleEnableAlerts = async () => {
-    if (typeof window === 'undefined' || !('Notification' in window)) {
+    if (permission === 'unsupported') {
       showToast('Push notifications are not supported in this browser.', 'error');
-      return;
-    }
-
-    if (permission === 'granted') {
-      showToast('✅ Alerts are already active! Click "🔔 Test Notification" to test sound & browser alert.', 'info');
-      playNotificationSound();
       return;
     }
 
     try {
       setLoading(true);
-      const res = await Notification.requestPermission();
-      setPermission(res);
+      const result = Notification.permission === 'granted'
+        ? 'granted'
+        : await Notification.requestPermission();
+      setPermission(result);
 
-      if (res === 'granted') {
-        showToast('Push notifications enabled successfully!', 'success');
-        playNotificationSound();
-
-        // Register FCM token with backend
-        try {
-          if ('serviceWorker' in navigator) {
-            const { isSupported, getToken, getMessaging } = await import('firebase/messaging');
-            const supported = await isSupported();
-            if (supported) {
-              const msgInstance = getMessaging(app);
-              const swReg = await navigator.serviceWorker.register('/firebase-messaging-sw.js').catch(() => null);
-              const token = await getToken(msgInstance, {
-                vapidKey: VAPID_KEY,
-                serviceWorkerRegistration: swReg || undefined
-              });
-              if (token) {
-                localStorage.setItem('fcm_token', token);
-                await api.post('/notifications/fcm-token', { token });
-                console.log('✅ FCM Token registered with clinic server');
-              }
-            }
-          }
-        } catch (fcmErr) {
-          console.warn('FCM token registration:', fcmErr?.message);
-        }
-      } else if (res === 'denied') {
-        showToast('Notification permission was blocked in browser settings.', 'warning');
+      if (result !== 'granted') {
+        showToast(result === 'denied'
+          ? 'Notifications are blocked. Allow them in your phone browser settings, then try again.'
+          : 'Please allow notifications to receive clinic alerts.', 'warning');
+        return;
       }
-    } catch (err) {
-      console.error('Error requesting notification permission:', err);
-      showToast('Failed to request notification permission', 'error');
+
+      await registerAdminPush();
+      window.dispatchEvent(new Event('fcm-permission-updated'));
+      showToast('This phone is registered for admin push notifications. Use Test Notification to check delivery.', 'success');
+    } catch (error) {
+      console.error('Error enabling admin push notifications:', error);
+      showToast(error.message || 'Could not enable push notifications.', 'error');
     } finally {
       setLoading(false);
     }
   };
 
   const handleTestNotification = async () => {
-    if (typeof window === 'undefined' || !('Notification' in window)) {
-      showToast('Push notifications are not supported in this browser.', 'error');
-      return;
-    }
-
-    let currentPerm = Notification.permission;
-    if (currentPerm !== 'granted') {
-      currentPerm = await Notification.requestPermission();
-      setPermission(currentPerm);
-    }
-
-    if (currentPerm !== 'granted') {
-      showToast('Please click "Enable Alerts" first to grant permission.', 'warning');
+    if (Notification.permission !== 'granted') {
+      showToast('Enable Alerts first, then test the phone notification.', 'warning');
       return;
     }
 
     try {
       setLoading(true);
+      const { registration } = await registerAdminPush();
+      const response = await api.post('/notifications/send', {
+        title: 'Push Notification Test',
+        body: 'Admin phone push alerts are connected.',
+        data: { url: '/admin/notifications' },
+      });
 
-      // 1. Play crystal-clear audio bell chime immediately
-      playNotificationSound();
-
-      // 2. Show instant in-app toast immediately
-      showToast('🔔 Test Notification Triggered! Chime & Alert active.', 'success');
-
-      // 3. Fire native OS notification safely with fallback and timeout
-      const title = '🔔 Dr. Bharathi Homeo Care - Test Alert';
-      const options = {
-        body: 'Real-time push notifications are working with 100% precision!',
-        icon: '/logo.png',
-        badge: '/favicon.png',
-        tag: 'dhc-test-' + Date.now(),
-      };
-
-      try {
-        if ('serviceWorker' in navigator) {
-          const swPromise = navigator.serviceWorker.ready;
-          const timeoutPromise = new Promise((resolve) => setTimeout(() => resolve(null), 1000));
-          const registration = await Promise.race([swPromise, timeoutPromise]);
-          if (registration && registration.showNotification) {
-            await registration.showNotification(title, options);
-          } else {
-            new Notification(title, options);
-          }
-        } else {
-          new Notification(title, options);
-        }
-      } catch (notifErr) {
-        console.warn('Native notification error:', notifErr);
-        try {
-          new Notification(title, options);
-        } catch {
-          // ignore
-        }
-      }
-
-      // 4. Trigger server push notification broadcast
-      try {
-        await api.post('/notifications/send', {
-          title: '🔔 Push Notification Test',
-          body: 'Clinical push notification broadcast triggered successfully.',
+      if (response?.result?.successCount > 0) {
+        showToast('Server test push sent. Check the phone notification banner.', 'success');
+      } else {
+        await registration.showNotification('Local Notification Test', {
+          body: 'Phone permission and banner work. Server push needs Firebase Admin credentials.',
+          icon: '/logo.png',
+          badge: '/favicon.png',
+          tag: `clinic-test-${Date.now()}`,
         });
-      } catch (backendErr) {
-        console.warn('Backend notification broadcast:', backendErr?.message);
+        showToast(response?.message || 'Local test shown; server push is not configured yet.', 'warning');
       }
-    } catch (err) {
-      console.error('Test notification error:', err);
-      showToast('Failed to trigger test notification', 'error');
+    } catch (error) {
+      console.error('Test notification error:', error);
+      showToast(error.message || 'Could not send a test notification.', 'error');
     } finally {
       setLoading(false);
     }
   };
 
-  const getStatusDisplay = () => {
-    switch (permission) {
-      case 'granted':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-sm">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-            Granted (Active)
-          </span>
-        );
-      case 'denied':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-rose-100 text-rose-800 border border-rose-300">
-            <AlertCircle className="w-3.5 h-3.5 text-rose-600" />
-            Denied (Blocked)
-          </span>
-        );
-      case 'default':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-800 border border-amber-300">
-            <Bell className="w-3.5 h-3.5 text-amber-600" />
-            Default (Needs Enable)
-          </span>
-        );
-      default:
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-slate-100 text-slate-700 border border-slate-300">
-            Not Supported
-          </span>
-        );
-    }
-  };
+  const permissionBadge = permission === 'granted'
+    ? <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-800"><CheckCircle2 className="h-3.5 w-3.5" />Granted</span>
+    : permission === 'denied'
+      ? <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-rose-100 px-3 py-1 text-xs font-black text-rose-800"><AlertCircle className="h-3.5 w-3.5" />Blocked in browser</span>
+      : permission === 'unsupported'
+        ? <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-slate-100 px-3 py-1 text-xs font-black text-slate-700">Not supported</span>
+        : <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-100 px-3 py-1 text-xs font-black text-amber-800"><Bell className="h-3.5 w-3.5" />Needs permission</span>;
 
   return (
-    <div className="bg-gradient-to-r from-orange-50 via-amber-50 to-orange-100/60 border border-brandOrange-200/90 rounded-[2rem] p-4 sm:p-7 shadow-[0_4px_25px_-4px_rgba(234,88,12,0.10)] flex flex-col md:flex-row items-start md:items-center justify-between gap-5 sm:gap-6 font-sans">
-      <div className="flex-1 space-y-3 sm:space-y-2 w-full">
-        <div className="flex items-start sm:items-center gap-3">
-          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl shrink-0 bg-gradient-to-tr from-brandOrange-500 to-amber-500 text-white flex items-center justify-center shadow-lg shadow-orange-500/25">
-            <BellRing className="w-5 h-5 animate-pulse" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <h3 className="font-extrabold text-base sm:text-lg text-slate-900 font-display leading-tight sm:leading-normal break-words">
-              Live Clinical Push Notifications (FCM)
-            </h3>
-            <p className="text-[11px] sm:text-xs text-slate-600 mt-0.5 sm:mt-0 line-clamp-2 sm:line-clamp-none">
-              Receive immediate audio chime and browser alerts whenever a patient places an order or books a consultation.
-            </p>
-          </div>
-        </div>
-
-        <div className="text-[11px] sm:text-xs pt-1 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2">
-          <span className="font-bold text-slate-700">Notification Permission:</span>
+    <section className="flex flex-col items-start justify-between gap-5 rounded-[2rem] border border-orange-200 bg-gradient-to-r from-orange-50 via-amber-50 to-orange-100/60 p-4 shadow-sm sm:p-7 md:flex-row md:items-center">
+      <div className="w-full flex-1 space-y-3">
+        <div className="flex items-start gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-white shadow-lg"><BellRing className="h-5 w-5" /></div>
           <div>
-            {getStatusDisplay()}
+            <h3 className="text-base font-extrabold text-slate-900 sm:text-lg">Admin Phone Push Notifications</h3>
+            <p className="mt-1 text-xs text-slate-600">Get phone alerts for new enquiries, appointments, and orders, including while the app is open.</p>
           </div>
         </div>
+        <div className="flex flex-wrap items-center gap-2 text-xs"><span className="font-bold text-slate-700">Permission:</span>{permissionBadge}</div>
       </div>
-
-      <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 w-full md:w-auto mt-2 md:mt-0">
-        <button
-          onClick={handleEnableAlerts}
-          disabled={loading}
-          className={`w-full sm:w-auto justify-center px-4 sm:px-5 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all flex items-center gap-2 cursor-pointer ${
-            permission === 'granted'
-              ? 'bg-emerald-600 hover:bg-emerald-700 text-white hover:scale-105 active:scale-95'
-              : 'bg-brandOrange-500 hover:bg-brandOrange-600 text-white hover:shadow-md hover:scale-105 active:scale-95'
-          }`}
-          title={permission === 'granted' ? 'Alerts are active and enabled' : 'Click to enable alerts'}
-        >
-          {permission === 'granted' ? (
-            <>
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span className="truncate">Alerts Enabled</span>
-            </>
-          ) : (
-            <>
-              <Bell className="w-4 h-4 shrink-0" />
-              <span className="truncate">Enable Alerts</span>
-            </>
-          )}
+      <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row">
+        <button type="button" onClick={handleEnableAlerts} disabled={loading || permission === 'unsupported'} className="flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
+          <Bell className="h-4 w-4" />{permission === 'granted' ? 'Register This Phone' : 'Enable Alerts'}
         </button>
-
-        <button
-          onClick={handleTestNotification}
-          disabled={loading}
-          className="w-full sm:w-auto justify-center px-4 sm:px-5 py-2.5 rounded-xl font-bold text-xs text-white bg-slate-900 hover:bg-slate-800 shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer hover:scale-105 active:scale-95 ring-2 ring-amber-400/30"
-        >
-          <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
-          <span className="truncate">🔔 Test Notification</span>
+        <button type="button" onClick={handleTestNotification} disabled={loading || permission !== 'granted'} className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
+          <Sparkles className="h-4 w-4 text-amber-300" />Test Notification
         </button>
       </div>
-    </div>
+    </section>
   );
 }
-

@@ -1,3 +1,22 @@
+// Register click handling before loading Firebase Messaging so the SDK does not replace it.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = event.notification.data?.url || event.notification.data?.link || "/admin/notifications";
+  const urlToOpen = new URL(target, self.location.origin).href;
+
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then((windowClients) => {
+      for (const client of windowClients) {
+        if (client.url.startsWith(self.location.origin) && "focus" in client) {
+          client.navigate?.(urlToOpen);
+          return client.focus();
+        }
+      }
+      return clients.openWindow ? clients.openWindow(urlToOpen) : undefined;
+    })
+  );
+});
+
 // Firebase Cloud Messaging Service Worker
 importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
@@ -19,33 +38,17 @@ const messaging = firebase.messaging();
 messaging.onBackgroundMessage((payload) => {
   console.log("[firebase-messaging-sw.js] Received background message: ", payload);
 
+  // FCM automatically displays notification payloads while the page is in the background.
+  // Avoid showing a second copy; this handler only displays data-only messages.
+  if (payload.notification) return;
+
   const notificationTitle = payload.notification?.title || "Dr. Bharathi's Homeo Care";
   const notificationOptions = {
     body: payload.notification?.body || "You have a new update regarding your consultation or order.",
     icon: "/logo.png",
     badge: "/favicon.png",
-    data: payload.data || {}
+    data: { ...payload.data, url: payload.data?.url || payload.data?.link || "/admin/notifications" }
   };
 
   self.registration.showNotification(notificationTitle, notificationOptions);
-});
-
-// Handle notification click to focus or open window
-self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
-  const urlToOpen = event.notification.data?.url || "/";
-
-  event.waitUntil(
-    clients.matchAll({ type: "window", includeUncontrolled: true }).then((windowClients) => {
-      for (let i = 0; i < windowClients.length; i++) {
-        const client = windowClients[i];
-        if (client.url.includes(self.location.origin) && "focus" in client) {
-          return client.focus();
-        }
-      }
-      if (clients.openWindow) {
-        return clients.openWindow(urlToOpen);
-      }
-    })
-  );
 });

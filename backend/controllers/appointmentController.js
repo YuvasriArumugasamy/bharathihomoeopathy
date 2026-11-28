@@ -54,7 +54,8 @@ export const createAppointment = async (req, res, next) => {
       link: '/admin/appointments',
       data: {
         appointmentId: String(newAppointment._id),
-        patient: newAppointment.patient?.name || ''
+        patient: newAppointment.patient?.name || '',
+        eventId: `appointment-${newAppointment._id}`
       }
     }).catch(err => console.warn('Appointment push notification error:', err?.message));
 

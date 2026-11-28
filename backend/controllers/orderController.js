@@ -142,7 +142,8 @@ export const createOrder = async (req, res, next) => {
       data: {
         orderId: String(order._id),
         orderNumber: String(order.orderNumber || ''),
-        amount: String(order.totalAmount || 0)
+        amount: String(order.totalAmount || 0),
+        eventId: `order-${order._id}`
       }
     }).catch(err => console.warn('Order push notification error:', err?.message));
     }

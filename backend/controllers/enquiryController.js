@@ -1,4 +1,5 @@
 import Enquiry from '../models/Enquiry.js';
+import { sendEventNotification } from './notificationController.js';
 
 export const submitEnquiry = async (req, res, next) => {
   try {
@@ -37,6 +38,17 @@ export const submitEnquiry = async (req, res, next) => {
       isRead: false,
       replies: []
     });
+
+    sendEventNotification({
+      title: 'New Patient Enquiry',
+      message: `${custObj.name} sent an enquiry${newEnquiry.subject ? `: ${newEnquiry.subject}` : ''}`,
+      type: 'enquiry',
+      link: '/admin/enquiries',
+      data: {
+        enquiryId: String(newEnquiry._id),
+        eventId: `enquiry-${newEnquiry._id}`,
+      },
+    }).catch((error) => console.warn('Enquiry push notification error:', error?.message));
 
     res.status(201).json({
       success: true,

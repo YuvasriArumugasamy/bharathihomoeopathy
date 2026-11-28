@@ -1,134 +1,86 @@
 import { useEffect } from 'react';
-import { api } from '../utils/api';
+import { useLocation } from 'react-router-dom';
+import { onMessage } from 'firebase/messaging';
+import { useAuth } from '../context/AuthContext';
+import { registerAdminPush } from '../services/adminPush';
 
 export const playNotificationSound = () => {
   try {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return;
     const ctx = new AudioContextClass();
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-
     osc.type = 'sine';
     osc.frequency.setValueAtTime(587.33, ctx.currentTime);
     osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.15);
-
-    gain.gain.setValueAtTime(0.35, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
-
+    gain.gain.setValueAtTime(0.25, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
     osc.connect(gain);
     gain.connect(ctx.destination);
-
     osc.start();
-    osc.stop(ctx.currentTime + 0.5);
-  } catch (e) {
-    console.warn('Audio chime error:', e);
+    osc.stop(ctx.currentTime + 0.45);
+  } catch (error) {
+    console.warn('Notification sound unavailable:', error?.message);
   }
 };
 
-/**
- * Safely initializes Firebase Cloud Messaging (FCM) push notifications.
- * If Firebase is unavailable or not supported in this browser, silently skips — app will NOT crash.
- */
 export function useFCM() {
+  const { adminUser } = useAuth();
+  const location = useLocation();
+
   useEffect(() => {
     let unsubscribe = null;
+    let cancelled = false;
+    const isAdminPage = location.pathname.toLowerCase().startsWith('/admin');
+
+    if (!adminUser || !isAdminPage) return undefined;
 
     const initFCM = async () => {
       try {
-        // 1. Check browser support
-        if (typeof window === 'undefined' || !('Notification' in window) || !('serviceWorker' in navigator)) {
-          return;
-        }
+        if (typeof window === 'undefined' || !('Notification' in window) || !('serviceWorker' in navigator)) return;
+        if (Notification.permission !== 'granted') return;
 
-        // 2. Dynamically import firebase/messaging to avoid SSR/bundling errors
-        const { isSupported, getToken, onMessage, getMessaging } = await import('firebase/messaging');
+        const { messaging, registration } = await registerAdminPush();
+        if (cancelled) return;
 
-        const supported = await isSupported();
-        if (!supported) return;
-
-        const { app, VAPID_KEY } = await import('../services/firebase');
-
-        const msgInstance = getMessaging(app);
-
-        // 3. Check current permission
-        let permission = Notification.permission;
-        if (permission === 'default') {
-          // Do not forcefully prompt on load; prompt when user clicks Enable Alerts or if already granted
-          return;
-        }
-
-        if (permission !== 'granted') return;
-
-        // 4. Ensure service worker is registered
-        let swReg = null;
-        try {
-          swReg = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
-        } catch (swErr) {
-          console.warn('FCM service worker register:', swErr?.message);
-        }
-
-        // 5. Get FCM device token
-        const token = await getToken(msgInstance, {
-          vapidKey: VAPID_KEY,
-          serviceWorkerRegistration: swReg || undefined
-        });
-
-        if (!token) return;
-
-        console.log('✅ FCM Device Token ready:', token.slice(0, 15) + '...');
-        localStorage.setItem('fcm_token', token);
-
-        // 6. Save token to backend (fire-and-forget)
-        try {
-          await api.post('/notifications/fcm-token', { token });
-        } catch {
-          // Silently continue if backend is offline
-        }
-
-        // 7. Handle foreground notifications
-        unsubscribe = onMessage(msgInstance, (payload) => {
+        unsubscribe?.();
+        unsubscribe = onMessage(messaging, async (payload) => {
           const { title, body } = payload.notification || {};
-          
-          // Play audio bell chime
-          playNotificationSound();
-
-          // Fire OS native notification
-          if (Notification.permission === 'granted') {
-            try {
-              new Notification(title || '🔔 Dr. Bharathi Homeo Care', {
-                body: body || 'You have received a new consultation or order update.',
-                icon: '/logo.png',
-                badge: '/favicon.png',
-              });
-            } catch (notifErr) {
-              console.warn('Native notification display:', notifErr?.message);
-            }
+          try {
+            await registration.showNotification(title || "Dr. Bharathi's Homeo Care", {
+              body: body || 'A new enquiry, appointment, or order has arrived.',
+              icon: '/logo.png',
+              badge: '/favicon.png',
+              tag: payload.data?.eventId || `clinic-${Date.now()}`,
+              data: { url: payload.data?.url || payload.data?.link || '/admin/notifications' },
+            });
+          } catch (error) {
+            console.warn('Could not show push notification:', error?.message);
           }
 
-          // Trigger internal event for real-time dashboard listeners
+          playNotificationSound();
           window.dispatchEvent(new CustomEvent('fcm_notification_received', { detail: payload }));
           window.dispatchEvent(new Event('orders_updated'));
           window.dispatchEvent(new Event('appointments_updated'));
+          window.dispatchEvent(new Event('enquiries_updated'));
         });
-
-      } catch (err) {
-        console.warn('FCM init skipped:', err?.message);
+      } catch (error) {
+        console.warn('FCM init skipped:', error?.message);
       }
     };
 
     initFCM();
+    const handlePermissionUpdate = () => initFCM();
+    window.addEventListener('fcm-permission-updated', handlePermissionUpdate);
 
     return () => {
-      if (typeof unsubscribe === 'function') {
-        unsubscribe();
-      }
+      cancelled = true;
+      window.removeEventListener('fcm-permission-updated', handlePermissionUpdate);
+      unsubscribe?.();
     };
-  }, []);
+  }, [adminUser?._id, location.pathname]);
 }
 
 export default useFCM;

@@ -11,8 +11,8 @@ import { adminOnly } from '../middleware/adminMiddleware.js';
 
 const router = express.Router();
 
-// Public: save FCM token from any browser
-router.post('/fcm-token', saveFcmToken);
+// Only an authenticated administrator's device may receive clinic-wide alerts.
+router.post('/fcm-token', protect, adminOnly, saveFcmToken);
 
 // Admin only: notification management
 router.get('/', protect, adminOnly, getNotifications);

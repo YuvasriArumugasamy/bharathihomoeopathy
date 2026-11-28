@@ -1,13 +1,22 @@
 import FcmToken from '../models/FcmToken.js';
 import Notification from '../models/Notification.js';
+import User from '../models/User.js';
 import { admin } from '../config/firebase.js';
+
+const getNotificationUrl = (path = '/admin/notifications') => {
+  const clientOrigin = (process.env.CLIENT_URL || '')
+    .split(',')
+    .map((url) => url.trim())
+    .find((url) => url.startsWith('https://')) || 'https://www.bharathihomeopathy.com';
+  return new URL(path, clientOrigin).href;
+};
 
 // @desc  Save or update FCM token from a browser/device
 // @route POST /api/notifications/fcm-token
 // @access Public
 export const saveFcmToken = async (req, res, next) => {
   try {
-    const { token, email } = req.body;
+    const { token } = req.body;
 
     if (!token) {
       return res.status(400).json({ message: 'FCM token is required' });
@@ -18,8 +27,8 @@ export const saveFcmToken = async (req, res, next) => {
       { token },
       { 
         token, 
-        email: email || null, 
-        userId: req.user ? req.user._id : null,
+        email: req.user.email || null,
+        userId: req.user._id,
         lastSeen: new Date() 
       },
       { upsert: true, new: true }
@@ -66,6 +75,7 @@ export const sendNotification = async (req, res, next) => {
         token,
         notification: { title, body },
         webpush: {
+          fcmOptions: { link: getNotificationUrl(data.url || data.link) },
           notification: {
             icon: '/logo.png',
             badge: '/favicon.png',
@@ -75,7 +85,8 @@ export const sendNotification = async (req, res, next) => {
       });
     } else {
       // Broadcast to all saved tokens
-      const tokens = await FcmToken.find({}).select('token');
+      const adminUsers = await User.find({ role: 'admin' }).select('_id');
+      const tokens = await FcmToken.find({ userId: { $in: adminUsers.map((user) => user._id) } }).select('token');
       const tokenList = tokens.map((t) => t.token);
 
       if (tokenList.length === 0) {
@@ -193,7 +204,8 @@ export const sendEventNotification = async (eventData) => {
     if (!messaging) return;
 
     // Broadcast to all registered devices
-    const tokens = await FcmToken.find({}).select('token');
+    const adminUsers = await User.find({ role: 'admin' }).select('_id');
+    const tokens = await FcmToken.find({ userId: { $in: adminUsers.map((user) => user._id) } }).select('token');
     const tokenList = tokens.map((t) => t.token);
 
     if (tokenList.length === 0) return;
@@ -209,12 +221,17 @@ export const sendEventNotification = async (eventData) => {
         body: eventData.message,
       },
       webpush: {
+        fcmOptions: { link: getNotificationUrl(eventData.link) },
         notification: {
           icon: '/logo.png',
           badge: '/favicon.png',
         },
       },
-      data: stringData,
+      data: {
+        ...stringData,
+        url: String(eventData.link || '/admin/notifications'),
+        eventId: String(eventData.data?.eventId || `${eventData.type || 'system'}-${Date.now()}`),
+      },
     });
 
     // Clean up invalid/expired tokens
