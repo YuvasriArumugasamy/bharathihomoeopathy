@@ -33,15 +33,10 @@ import { filterLegacySeedCategories } from '../../utils/categoryDefaults';
 import { slugify } from '../../utils/slugify';
 import { demoProducts } from '../../data/products';
 import { resolveProductImage } from '../../utils/productStorage';
-import { sizeOptionService } from '../../services/sizeOptionService';
 
 const getProductImageFallback = (product) => {
   return resolveProductImage(product);
 };
-
-const getSizeOptionName = (option) => String(
-  typeof option === 'string' ? option : (option?.name || option?.size || '')
-).trim();
 
 const handleProductImageError = (event, product) => {
   const fallback = getProductImageFallback(product);
@@ -188,7 +183,6 @@ export const AdminProducts = () => {
     description: '',
     image: '',
     sizes: [],
-    sizeToAdd: '',
     status: 'Active',
     isBestSeller: false,
     isFeatured: false
@@ -203,11 +197,6 @@ export const AdminProducts = () => {
   const [newCategoryInput, setNewCategoryInput] = useState('');
   const [newCategoryImage, setNewCategoryImage] = useState('');
   const [categoriesList, setCategoriesList] = useState(['All']);
-  const [sizeOptions, setSizeOptions] = useState([]);
-  const availableSizeNames = [...new Set(sizeOptions.map(getSizeOptionName).filter(Boolean))];
-  const [selectedSizeOptions, setSelectedSizeOptions] = useState([]);
-  const assignedSizeNames = new Set(selectedSizeOptions.map(getSizeOptionName).filter(Boolean));
-  const unassignedSizeNames = availableSizeNames.filter(size => !assignedSizeNames.has(size));
 
   // Load brands dynamically from admin brands store
   useEffect(() => {
@@ -250,12 +239,6 @@ export const AdminProducts = () => {
       window.removeEventListener('drBharathiCategoriesUpdated', loadCategories);
       window.removeEventListener('storage', loadCategories);
     };
-  }, []);
-
-  useEffect(() => {
-    sizeOptionService.getAdminSizes()
-      .then(setSizeOptions)
-      .catch(error => showToast(`Could not load strength and pack size options: ${error.message}`, 'error'));
   }, []);
 
   const filteredProducts = (Array.isArray(products) ? products : []).filter((p) => {
@@ -304,7 +287,6 @@ export const AdminProducts = () => {
 
   const handleOpenAdd = () => {
     setEditingProduct(null);
-    setSelectedSizeOptions([]);
     setFormData({
       name: '',
       sku: `HOM-${Math.floor(100 + Math.random() * 900)}`,
@@ -316,8 +298,6 @@ export const AdminProducts = () => {
       shortDescription: '',
       description: '',
       image: '',
-      sizes: [],
-      sizeToAdd: '',
       status: 'Active',
       isBestSeller: false,
       isFeatured: false
@@ -327,37 +307,12 @@ export const AdminProducts = () => {
 
   const handleOpenEdit = (product) => {
     setEditingProduct(product);
-    const savedSizes = (Array.isArray(product.sizes) && product.sizes.length
-      ? product.sizes
-      : (product.size ? [product.size] : [])).map(getSizeOptionName).filter(Boolean);
-    setSelectedSizeOptions(savedSizes);
     setFormData({
       ...product,
       brand: product.brand || '',
-      sizes: savedSizes,
-      sizeToAdd: ''
+      sizes: Array.isArray(product.sizes) ? product.sizes : (product.size ? [product.size] : [])
     });
     setModalOpen(true);
-  };
-
-  const handleAddSizeToProduct = () => {
-    const size = formData.sizeToAdd;
-    if (!size) {
-      showToast('Choose a size first.', 'warning');
-      return;
-    }
-    if (assignedSizeNames.has(getSizeOptionName(size))) {
-      showToast('This size is already added to the product.', 'info');
-      return;
-    }
-    const cleanSize = getSizeOptionName(size);
-    setSelectedSizeOptions(previous => [...previous, cleanSize]);
-    setFormData(previous => ({
-      ...previous,
-      sizes: [...selectedSizeOptions, cleanSize],
-      size: previous.size || cleanSize,
-      sizeToAdd: ''
-    }));
   };
 
   const handleImageFileUpload = (e) => {
@@ -409,15 +364,11 @@ export const AdminProducts = () => {
 
     try {
       const formValues = { ...formData };
-      delete formValues.sizeToAdd;
-      const sizes = [...new Set(selectedSizeOptions.map(getSizeOptionName).filter(Boolean))];
       // The editor manages one product photo. Keep the API's gallery in sync
       // so an old second image cannot reappear on the product details page.
       const productData = {
         ...formValues,
         images: formValues.image ? [formValues.image] : [],
-        sizes,
-        size: sizes[0] || ''
       };
       if (editingProduct) {
         const targetId = editingProduct.id || editingProduct._id;
@@ -1120,44 +1071,6 @@ export const AdminProducts = () => {
                     className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 focus:outline-none focus:border-brandOrange-500 focus:bg-white transition-all shadow-inner"
                   />
                 </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1.5">Available Strengths &amp; Pack Sizes</label>
-                <div className="flex gap-2">
-                  <ModalSelect
-                    value={formData.sizeToAdd || ''}
-                    onChange={(sizeToAdd) => setFormData(previous => ({ ...previous, sizeToAdd }))}
-                    options={unassignedSizeNames}
-                    placeholder="Select a size"
-                    label="Available product sizes"
-                    disabled={unassignedSizeNames.length === 0}
-                  />
-                  <button type="button" onClick={handleAddSizeToProduct} disabled={!formData.sizeToAdd} className="shrink-0 px-3 py-2 rounded-xl bg-orange-50 border border-orange-200 text-orange-700 font-bold hover:bg-orange-100 disabled:opacity-50 disabled:cursor-not-allowed">+ Add</button>
-                </div>
-                {selectedSizeOptions.length > 0 ? (
-                  <div className="flex flex-wrap gap-2 mt-2">
-                    {selectedSizeOptions.map(size => (
-                      <span key={size} className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
-                        {size}
-                        <button type="button" onClick={() => {
-                          const remainingSizes = selectedSizeOptions.filter(item => item !== size);
-                          setSelectedSizeOptions(remainingSizes);
-                          setFormData(previous => ({
-                            ...previous,
-                            sizes: remainingSizes,
-                            size: previous.size === size ? (remainingSizes[0] || '') : previous.size
-                          }));
-                        }} className="text-slate-500 hover:text-rose-600" aria-label={`Remove ${size}`}>×</button>
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-slate-500">
-                    <span>{availableSizeNames.length === 0 ? 'No strength or pack size options are available yet.' : 'All available strengths and pack sizes are already added.'}</span>
-                    {availableSizeNames.length === 0 && <Link to="/admin/sizes" target="_blank" rel="noreferrer" className="font-bold text-brandOrange-600 underline">Open Strengths &amp; Packs module</Link>}
-                  </div>
-                )}
               </div>
 
               <div>
