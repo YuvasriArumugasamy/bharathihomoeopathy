@@ -411,7 +411,14 @@ export const AdminProducts = () => {
       const formValues = { ...formData };
       delete formValues.sizeToAdd;
       const sizes = [...new Set(selectedSizeOptions.map(getSizeOptionName).filter(Boolean))];
-      const productData = { ...formValues, sizes, size: sizes[0] || '' };
+      // The editor manages one product photo. Keep the API's gallery in sync
+      // so an old second image cannot reappear on the product details page.
+      const productData = {
+        ...formValues,
+        images: formValues.image ? [formValues.image] : [],
+        sizes,
+        size: sizes[0] || ''
+      };
       if (editingProduct) {
         const targetId = editingProduct.id || editingProduct._id;
         const updatedData = { ...productData, slug: slugify(formData.name) };

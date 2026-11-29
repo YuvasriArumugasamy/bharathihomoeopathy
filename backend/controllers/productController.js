@@ -13,7 +13,11 @@ const normalizeProductPayload = async (body) => {
   if (payload.offerPrice != null && payload.salePrice == null) {
     payload.salePrice = Number(payload.offerPrice);
   }
-  if (payload.image && (!payload.images || payload.images.length === 0)) {
+  // Admin's product editor owns one photo. Treat `image` as the source of
+  // truth so a stale `images` array cannot restore a previously removed photo.
+  if (typeof payload.image === 'string') {
+    payload.images = payload.image.trim() ? [payload.image] : [];
+  } else if (payload.image && (!payload.images || payload.images.length === 0)) {
     payload.images = [payload.image];
   }
 
