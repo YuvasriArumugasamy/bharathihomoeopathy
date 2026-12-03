@@ -28,6 +28,7 @@ import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 import { assets } from '../assets';
 import { appointmentService } from '../services/appointmentService';
+import { CLINIC_GOOGLE_MAPS_URL } from '../data/adminSettingsData';
 
 export const Appointment = () => {
   const { showToast } = useToast();
@@ -511,43 +512,57 @@ export const Appointment = () => {
 
               <div className="space-y-4 text-xs text-slate-600">
                 {/* Address */}
-                <div className="flex items-start gap-3.5 group/item">
+                <a
+                  href={CLINIC_GOOGLE_MAPS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Open Bharathi Homeopathy Clinic in Google Maps"
+                  className="flex items-start gap-3.5 group/item cursor-pointer rounded-xl p-1.5 -m-1.5 hover:bg-orange-50/50 transition-colors"
+                >
                   <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-orange-500 to-amber-400 text-white flex items-center justify-center shrink-0 shadow-md shadow-orange-500/20 ring-4 ring-orange-500/10 group-hover/item:scale-110 transition-transform duration-200 mt-0.5">
                     <MapPin className="w-4 h-4 text-white" />
                   </div>
                   <div>
-                    <h4 className="font-extrabold text-slate-900 text-xs">Address</h4>
-                    <p className="text-slate-500 font-medium leading-relaxed mt-0.5">
+                    <h4 className="font-extrabold text-slate-900 text-xs group-hover/item:text-brandOrange-600 transition-colors">Address</h4>
+                    <p className="text-slate-500 group-hover/item:text-slate-700 font-medium leading-relaxed mt-0.5 transition-colors">
                       Municipality complex, 143, Nethaji Rd, Melapalayam, Tirunelveli, Tamil Nadu 627005
                     </p>
                   </div>
-                </div>
+                </a>
 
                 {/* Phone */}
-                <div className="flex items-start gap-3.5 group/item">
+                <a
+                  href="tel:+919025854711"
+                  title="Call +91 90258 54711"
+                  className="flex items-start gap-3.5 group/item cursor-pointer rounded-xl p-1.5 -m-1.5 hover:bg-sky-50/50 transition-colors"
+                >
                   <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-sky-500 to-blue-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-blue-500/20 ring-4 ring-blue-500/10 group-hover/item:scale-110 transition-transform duration-200 mt-0.5">
                     <Phone className="w-4 h-4 text-white" />
                   </div>
                   <div>
                     <h4 className="font-extrabold text-slate-900 text-xs">Phone</h4>
-                    <a href="tel:+919025854711" className="text-slate-600 hover:text-brandOrange-600 font-extrabold text-xs transition-colors mt-0.5 block">
+                    <span className="text-slate-600 group-hover/item:text-brandOrange-600 font-extrabold text-xs transition-colors mt-0.5 block">
                       +91 90258 54711
-                    </a>
+                    </span>
                   </div>
-                </div>
+                </a>
 
                 {/* Email */}
-                <div className="flex items-start gap-3.5 group/item">
+                <a
+                  href="mailto:bharathihomoeopathy246@gmail.com"
+                  title="Email bharathihomoeopathy246@gmail.com"
+                  className="flex items-start gap-3.5 group/item cursor-pointer rounded-xl p-1.5 -m-1.5 hover:bg-purple-50/50 transition-colors"
+                >
                   <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-purple-500/20 ring-4 ring-purple-500/10 group-hover/item:scale-110 transition-transform duration-200 mt-0.5">
                     <Mail className="w-4 h-4 text-white" />
                   </div>
                   <div>
                     <h4 className="font-extrabold text-slate-900 text-xs">Email</h4>
-                    <a href="mailto:bharathihomoeopathy246@gmail.com" className="text-slate-600 hover:text-brandOrange-600 font-medium text-xs transition-colors break-all mt-0.5 block">
+                    <span className="text-slate-600 group-hover/item:text-brandOrange-600 font-medium text-xs transition-colors break-all mt-0.5 block">
                       bharathihomoeopathy246@gmail.com
-                    </a>
+                    </span>
                   </div>
-                </div>
+                </a>
 
                 {/* Hours */}
                 <div className="flex items-start gap-3.5 group/item">

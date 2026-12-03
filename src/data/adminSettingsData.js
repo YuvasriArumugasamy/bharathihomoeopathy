@@ -1,3 +1,5 @@
+export const CLINIC_GOOGLE_MAPS_URL = "https://www.google.com/maps/place/Bharathi+Homeopathy+Clinic/data=!4m2!3m1!1s0x0:0x36f1c149b4918222";
+
 export const initialAdminSettings = {
   general: {
     siteTitle: "Dr. Bharathi’s Homeo Care",

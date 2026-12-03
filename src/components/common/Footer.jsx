@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, Phone, MapPin, Clock, ChevronRight } from 'lucide-react';
 import { assets } from '../../assets';
+import { CLINIC_GOOGLE_MAPS_URL } from '../../data/adminSettingsData';
 
 export const Footer = () => {
   return (
@@ -136,45 +137,64 @@ export const Footer = () => {
             
             <div className="space-y-2.5">
               {/* Address */}
-              <div className="bg-white/5 backdrop-blur-md rounded-2xl p-3 border border-white/10 flex items-start gap-3 hover:bg-white/10 transition-colors group">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-orange-500 to-amber-400 text-white flex items-center justify-center shrink-0 shadow-xs mt-0.5">
+              <a
+                href={CLINIC_GOOGLE_MAPS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Open Bharathi Homeopathy Clinic in Google Maps"
+                className="bg-white/5 backdrop-blur-md rounded-2xl p-3 border border-white/10 flex items-start gap-3 hover:bg-white/10 hover:border-amber-400/40 transition-all group cursor-pointer"
+              >
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-orange-500 to-amber-400 text-white flex items-center justify-center shrink-0 shadow-xs mt-0.5 group-hover:scale-105 transition-transform">
                   <MapPin className="w-4 h-4 text-white" />
                 </div>
-                <p className="text-[11.5px] text-slate-200 leading-snug font-medium">
+                <p className="text-[11.5px] text-slate-200 group-hover:text-amber-300 leading-snug font-medium transition-colors">
                   Municipality complex, 143, Nethaji Rd, Melapalayam, Tirunelveli, Tamil Nadu 627005
                 </p>
-              </div>
+              </a>
 
               {/* Phone */}
-              <div className="bg-white/5 backdrop-blur-md rounded-2xl p-2.5 border border-white/10 flex items-center gap-3 hover:bg-white/10 transition-colors group">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-sky-500 to-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+              <a
+                href="tel:+919025854711"
+                title="Call +91 90258 54711"
+                className="bg-white/5 backdrop-blur-md rounded-2xl p-2.5 border border-white/10 flex items-center gap-3 hover:bg-white/10 hover:border-sky-400/40 transition-all group cursor-pointer"
+              >
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-sky-500 to-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
                   <Phone className="w-4 h-4 text-white" />
                 </div>
-                <a href="tel:+919025854711" className="text-xs text-slate-200 hover:text-amber-300 font-extrabold transition-colors">
+                <span className="text-xs text-slate-200 group-hover:text-amber-300 font-extrabold transition-colors">
                   +91 90258 54711
-                </a>
-              </div>
+                </span>
+              </a>
 
               {/* Email */}
-              <div className="bg-white/5 backdrop-blur-md rounded-2xl p-2.5 border border-white/10 flex items-center gap-3 hover:bg-white/10 transition-colors group">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+              <a
+                href="mailto:bharathihomoeopathy246@gmail.com"
+                title="Email bharathihomoeopathy246@gmail.com"
+                className="bg-white/5 backdrop-blur-md rounded-2xl p-2.5 border border-white/10 flex items-center gap-3 hover:bg-white/10 hover:border-purple-400/40 transition-all group cursor-pointer"
+              >
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-500 text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
                   <Mail className="w-4 h-4 text-white" />
                 </div>
-                <a href="mailto:bharathihomoeopathy246@gmail.com" className="text-[11.5px] text-slate-200 hover:text-amber-300 font-medium truncate transition-colors">
+                <span className="text-[11.5px] text-slate-200 group-hover:text-amber-300 font-medium truncate transition-colors">
                   bharathihomoeopathy246@gmail.com
-                </a>
-              </div>
+                </span>
+              </a>
 
               {/* Timings */}
-              <div className="bg-white/5 backdrop-blur-md rounded-2xl p-3 border border-white/10 flex items-start gap-3 hover:bg-white/10 transition-colors group">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-white flex items-center justify-center shrink-0 shadow-xs mt-0.5">
+              <Link
+                to="/appointment"
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                title="Book an appointment during clinic hours"
+                className="bg-white/5 backdrop-blur-md rounded-2xl p-3 border border-white/10 flex items-start gap-3 hover:bg-white/10 hover:border-emerald-400/40 transition-all group cursor-pointer"
+              >
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-white flex items-center justify-center shrink-0 shadow-xs mt-0.5 group-hover:scale-105 transition-transform">
                   <Clock className="w-4 h-4 text-white" />
                 </div>
-                <div className="text-[11.5px] text-slate-200 font-medium leading-snug">
+                <div className="text-[11.5px] text-slate-200 group-hover:text-white font-medium leading-snug transition-colors">
                   <p>Mon - Sat: 9:30 AM - 1:30 PM, 5:30 PM - 9:30 PM</p>
                   <p className="text-amber-300 font-bold mt-0.5">Sunday: Closed</p>
                 </div>
-              </div>
+              </Link>
             </div>
 
           </div>

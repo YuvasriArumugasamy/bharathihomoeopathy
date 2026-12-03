@@ -22,6 +22,7 @@ import { ScrollReveal } from '../components/common/ScrollReveal';
 import CustomPhoneInput from '../components/common/CustomPhoneInput';
 import { useToast } from '../context/ToastContext';
 import { enquiryService } from '../services/enquiryService';
+import { CLINIC_GOOGLE_MAPS_URL } from '../data/adminSettingsData';
 
 export const Contact = () => {
   const { showToast } = useToast();
@@ -116,18 +117,24 @@ export const Contact = () => {
           <ScrollReveal direction="left" className="lg:col-span-5 space-y-4">
             
             {/* Address Card */}
-            <div className="bg-white/95 backdrop-blur-2xl rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-[0_10px_35px_rgba(15,23,42,0.06)] hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-start gap-4 relative overflow-hidden group">
+            <a
+              href={CLINIC_GOOGLE_MAPS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open Bharathi Homeopathy Clinic in Google Maps"
+              className="bg-white/95 backdrop-blur-2xl rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-[0_10px_35px_rgba(15,23,42,0.06)] hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-start gap-4 relative overflow-hidden group cursor-pointer"
+            >
               <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-orange-500 to-amber-400 opacity-0 group-hover:opacity-100 transition-opacity" />
               <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-orange-500 to-amber-400 text-white flex items-center justify-center shrink-0 shadow-md shadow-orange-500/25 ring-4 ring-orange-500/10 group-hover:scale-110 transition-transform duration-200 mt-0.5">
                 <MapPin className="w-5 h-5 text-white" />
               </div>
               <div className="space-y-1">
-                <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider">Clinic Address</h4>
-                <p className="text-xs text-slate-500 font-medium leading-relaxed">
+                <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider group-hover:text-brandOrange-600 transition-colors">Clinic Address</h4>
+                <p className="text-xs text-slate-500 font-medium leading-relaxed group-hover:text-slate-700 transition-colors">
                   Municipality complex, 143, Nethaji Rd, Melapalayam, Tirunelveli, Tamil Nadu 627005
                 </p>
               </div>
-            </div>
+            </a>
 
             {/* Phone & WhatsApp Card */}
             <div className="bg-white/95 backdrop-blur-2xl rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-[0_10px_35px_rgba(15,23,42,0.06)] hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-start gap-4 relative overflow-hidden group">
@@ -151,29 +158,38 @@ export const Contact = () => {
             </div>
 
             {/* Email Card */}
-            <div className="bg-white/95 backdrop-blur-2xl rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-[0_10px_35px_rgba(15,23,42,0.06)] hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-start gap-4 relative overflow-hidden group">
+            <a
+              href="mailto:bharathihomoeopathy246@gmail.com"
+              title="Email bharathihomoeopathy246@gmail.com"
+              className="bg-white/95 backdrop-blur-2xl rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-[0_10px_35px_rgba(15,23,42,0.06)] hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-start gap-4 relative overflow-hidden group cursor-pointer"
+            >
               <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-purple-600 to-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity" />
               <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-purple-500/25 ring-4 ring-purple-500/10 group-hover:scale-110 transition-transform duration-200 mt-0.5">
                 <Mail className="w-5 h-5 text-white" />
               </div>
               <div className="space-y-1">
-                <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider">Email Enquiries</h4>
-                <a href="mailto:bharathihomoeopathy246@gmail.com" className="text-xs text-slate-600 hover:text-brandOrange-600 font-medium transition-colors break-all">bharathihomoeopathy246@gmail.com</a>
+                <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider group-hover:text-brandOrange-600 transition-colors">Email Enquiries</h4>
+                <span className="text-xs text-slate-600 group-hover:text-brandOrange-600 font-medium transition-colors break-all block">bharathihomoeopathy246@gmail.com</span>
               </div>
-            </div>
+            </a>
 
             {/* Consultation Hours Card */}
-            <div className="bg-white/95 backdrop-blur-2xl rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-[0_10px_35px_rgba(15,23,42,0.06)] hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-start gap-4 relative overflow-hidden group">
+            <Link
+              to="/appointment"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              title="Book an appointment during clinic hours"
+              className="bg-white/95 backdrop-blur-2xl rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-[0_10px_35px_rgba(15,23,42,0.06)] hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-start gap-4 relative overflow-hidden group cursor-pointer"
+            >
               <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-400 opacity-0 group-hover:opacity-100 transition-opacity" />
               <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/25 ring-4 ring-emerald-500/10 group-hover:scale-110 transition-transform duration-200 mt-0.5">
                 <Clock className="w-5 h-5 text-white" />
               </div>
               <div className="space-y-1">
-                <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider">Consultation Hours</h4>
+                <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider group-hover:text-emerald-700 transition-colors">Consultation Hours</h4>
                 <p className="text-xs text-slate-600 font-semibold">Mon - Sat: 9:30 AM – 1:30 PM, 5:30 PM – 9:30 PM</p>
                 <p className="text-xs text-rose-500 font-extrabold">Sunday: Closed</p>
               </div>
-            </div>
+            </Link>
 
           </ScrollReveal>
 
