@@ -370,17 +370,28 @@ export const AdminProducts = () => {
       e.stopPropagation();
     }
     const targetId = product.id || product._id;
-    const nextVal = !product.isBestSeller;
+    const prevVal = Boolean(product.isBestSeller);
+    const nextVal = !prevVal;
     const updatedData = { ...product, isBestSeller: nextVal };
-    await productService.updateAdminProduct(targetId, updatedData);
+
     setProducts(prev => prev.map(p => {
       const isMatch = targetId && ((p.id && p.id === targetId) || (p._id && p._id === targetId));
       return isMatch ? { ...p, isBestSeller: nextVal } : p;
     }));
-    showToast(
-      nextVal ? `⭐ "${product.name}" added to Best Sellers!` : `"${product.name}" removed from Best Sellers`,
-      'success'
-    );
+
+    try {
+      await productService.updateAdminProduct(targetId, updatedData);
+      showToast(
+        nextVal ? `⭐ "${product.name}" added to Best Sellers!` : `"${product.name}" removed from Best Sellers`,
+        'success'
+      );
+    } catch (err) {
+      setProducts(prev => prev.map(p => {
+        const isMatch = targetId && ((p.id && p.id === targetId) || (p._id && p._id === targetId));
+        return isMatch ? { ...p, isBestSeller: prevVal } : p;
+      }));
+      showToast(`Could not update Best Seller: ${err.message}`, 'error');
+    }
   };
 
   const handleOpenAdd = () => {
@@ -390,6 +401,7 @@ export const AdminProducts = () => {
       sku: `HOM-${Math.floor(100 + Math.random() * 900)}`,
       category: categoriesList.find(c => c !== 'All') || '',
       brand: '',
+      sizes: [],
       regularPrice: 0,
       offerPrice: 0,
       stock: 0,
@@ -1062,6 +1074,35 @@ export const AdminProducts = () => {
                       {prod.stock} in stock
                     </span>
                   </div>
+                </div>
+                <div
+                  className="flex items-center justify-end gap-2 mt-2.5 pt-2 border-t border-slate-100"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleDuplicate(prod)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Duplicate</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEdit(prod)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-brandOrange-700 text-[11px] font-bold cursor-pointer"
+                  >
+                    <Edit className="w-3.5 h-3.5" />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteConfirmId(prod.id || prod._id)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete</span>
+                  </button>
                 </div>
               </div>
             </div>

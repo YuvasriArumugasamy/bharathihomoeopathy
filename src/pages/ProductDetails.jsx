@@ -41,6 +41,7 @@ export const ProductDetails = () => {
   const [product, setProduct] = useState(null);
   const [catalogProducts, setCatalogProducts] = useState([]);
   const [selectedImage, setSelectedImage] = useState('');
+  const [selectedSize, setSelectedSize] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -70,6 +71,10 @@ export const ProductDetails = () => {
         ]);
         setProduct(data);
         setCatalogProducts(Array.isArray(allItems) ? allItems : []);
+        const opts = Array.isArray(data?.sizes)
+          ? [...new Set(data.sizes.map(s => String(s).trim()).filter(Boolean))]
+          : (data?.size ? [String(data.size).trim()] : []);
+        setSelectedSize(data?.size || opts[0] || '');
         setSelectedImage(data.image || (data.images && data.images[0]) || '');
         document.title = `${data.name} | Dr. Bharathi’s Homeo Care`;
       } catch (err) {
@@ -115,6 +120,10 @@ export const ProductDetails = () => {
   const priceDisplay = formatPrice(displayPrice);
 
   const imagesList = product.images && product.images.length > 0 ? product.images : [product.image];
+  const sizeOptions = Array.isArray(product?.sizes)
+    ? [...new Set(product.sizes.map(s => String(s).trim()).filter(Boolean))]
+    : (product?.size ? [String(product.size).trim()] : []);
+  const activeSize = sizeOptions.includes(selectedSize) ? selectedSize : (sizeOptions[0] || '');
 
   const handleAddToCart = () => {
     if (product.stock <= 0) {
@@ -122,7 +131,7 @@ export const ProductDetails = () => {
       return;
     }
     setIsAdding(true);
-    addToCart(product, quantity);
+    addToCart({ ...product, ...(activeSize ? { size: activeSize } : {}) }, quantity);
     setTimeout(() => {
       setIsAdding(false);
     }, 600);
@@ -130,7 +139,7 @@ export const ProductDetails = () => {
 
   const handleBuyNow = () => {
     if (product.stock <= 0) return;
-    addToCart(product, quantity);
+    addToCart({ ...product, ...(activeSize ? { size: activeSize } : {}) }, quantity);
     navigate('/checkout');
   };
 
@@ -292,6 +301,34 @@ export const ProductDetails = () => {
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
             {product.shortDescription || product.description}
           </p>
+
+          {/* Strength & Pack Size Selector */}
+          {sizeOptions.length > 0 && (
+            <div className="space-y-2">
+              <span className="block text-[11px] font-black uppercase tracking-wider text-slate-500">
+                Strength / Pack Size
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {sizeOptions.map((opt) => {
+                  const isActive = activeSize === opt;
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => setSelectedSize(opt)}
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                        isActive
+                          ? 'bg-[#0b344d] text-white border-[#0b344d] shadow-xs'
+                          : 'bg-white text-slate-700 border-slate-200 hover:border-brandOrange-400 hover:text-brandOrange-600'
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Quantity & Action Buttons */}
           <div className="space-y-3.5 pt-2">
