@@ -195,16 +195,29 @@ export const Contact = () => {
                 </a>
               </div>
 
-              {/* Embedded Google Map */}
-              <div className="relative flex-1 min-h-[320px] sm:min-h-[380px] lg:min-h-[400px] w-full rounded-2xl overflow-hidden border border-slate-200/80 shadow-inner bg-slate-100">
+              {/* Embedded Google Map (Clickable) */}
+              <div className="relative flex-1 min-h-[320px] sm:min-h-[380px] lg:min-h-[400px] w-full rounded-2xl overflow-hidden border border-slate-200/80 shadow-inner bg-slate-100 group/map">
                 <iframe
                   title="Bharathi Homeopathy Clinic Location Map"
                   src={CLINIC_GOOGLE_MAPS_EMBED_URL}
-                  className="w-full h-full min-h-[320px] sm:min-h-[380px] lg:min-h-[400px] border-0"
+                  className="w-full h-full min-h-[320px] sm:min-h-[380px] lg:min-h-[400px] border-0 pointer-events-none"
                   loading="lazy"
-                  allowFullScreen
                   referrerPolicy="no-referrer-when-downgrade"
+                  tabIndex={-1}
                 />
+                <a
+                  href={CLINIC_GOOGLE_MAPS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Open Bharathi Homeopathy Clinic in Google Maps"
+                  aria-label="Open Bharathi Homeopathy Clinic in Google Maps"
+                  className="absolute inset-0 z-10 cursor-pointer flex items-end justify-center pb-4 bg-slate-900/0 group-hover/map:bg-slate-900/10 transition-colors duration-300"
+                >
+                  <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/95 backdrop-blur-md text-xs font-extrabold text-slate-900 shadow-lg border border-slate-200/80 opacity-90 group-hover/map:opacity-100 group-hover/map:scale-105 group-hover/map:text-brandOrange-600 transition-all duration-200">
+                    <MapPin className="w-3.5 h-3.5 text-brandOrange-600" />
+                    <span>Click to Open in Google Maps</span>
+                  </span>
+                </a>
               </div>
             </div>
           </ScrollReveal>
