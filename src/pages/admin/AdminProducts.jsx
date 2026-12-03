@@ -216,19 +216,50 @@ export const AdminProducts = () => {
     setAddingQuickSize(true);
     try {
       const created = await sizeOptionService.createSize(clean);
-      const createdName = created?.name || clean;
-      setSizesList(prev => [...new Set([...prev, createdName])].sort((a, b) => a.localeCompare(b)));
+      const createdObj = { _id: created?._id || null, name: created?.name || clean };
+      setSizesList(prev => {
+        const filtered = prev.filter(item => item.name.toLowerCase() !== createdObj.name.toLowerCase());
+        return [...filtered, createdObj].sort((a, b) => a.name.localeCompare(b.name));
+      });
       setFormData(prev => ({
         ...prev,
-        sizes: [...new Set([...(Array.isArray(prev.sizes) ? prev.sizes : []), createdName])]
+        sizes: [...new Set([...(Array.isArray(prev.sizes) ? prev.sizes : []), createdObj.name])]
       }));
       setQuickSizeInput('');
       window.dispatchEvent(new Event('drBharathiSizesUpdated'));
-      showToast(`Added "${createdName}" to Strengths & Packs`, 'success');
+      showToast(`Added "${createdObj.name}" to Strengths & Packs`, 'success');
     } catch (err) {
       showToast(`Could not add size: ${err.message}`, 'error');
     } finally {
       setAddingQuickSize(false);
+    }
+  };
+
+  const handleRemoveSizeOption = async (sizeName, e) => {
+    e.stopPropagation();
+    const matched = sizesList.find(item => item.name.toLowerCase() === String(sizeName).toLowerCase());
+    const previousSizesList = sizesList;
+    const previousSelected = formData.sizes;
+
+    // Optimistic removal from UI & product selection
+    setSizesList(prev => prev.filter(item => item.name.toLowerCase() !== String(sizeName).toLowerCase()));
+    setFormData(prev => ({
+      ...prev,
+      sizes: (Array.isArray(prev.sizes) ? prev.sizes : []).filter(item => item !== sizeName)
+    }));
+
+    if (matched?._id) {
+      try {
+        await sizeOptionService.deleteSize(matched._id);
+        window.dispatchEvent(new Event('drBharathiSizesUpdated'));
+        showToast(`Removed "${sizeName}"`, 'info');
+      } catch (err) {
+        setSizesList(previousSizesList);
+        setFormData(prev => ({ ...prev, sizes: previousSelected }));
+        showToast(`Could not remove "${sizeName}": ${err.message}`, 'error');
+      }
+    } else {
+      showToast(`Removed "${sizeName}" from this product`, 'info');
     }
   };
 
@@ -239,8 +270,11 @@ export const AdminProducts = () => {
       try {
         const data = await sizeOptionService.getAdminSizes();
         if (!cancelled && Array.isArray(data)) {
-          const names = data.map(s => (typeof s === 'string' ? s : s?.name)).filter(Boolean);
-          setSizesList([...new Set(names)].sort((a, b) => a.localeCompare(b)));
+          const normalized = data
+            .map(s => (typeof s === 'string' ? { _id: null, name: s } : { _id: s?._id || null, name: s?.name || '' }))
+            .filter(s => s.name)
+            .sort((a, b) => a.name.localeCompare(b.name));
+          setSizesList(normalized);
         }
       } catch {}
     };
@@ -1171,7 +1205,7 @@ export const AdminProducts = () => {
 
                 {(() => {
                   const selectedSizes = Array.isArray(formData.sizes) ? formData.sizes : [];
-                  const allOptions = [...new Set([...sizesList, ...selectedSizes])].filter(Boolean);
+                  const allOptions = [...new Set([...sizesList.map(s => s.name), ...selectedSizes])].filter(Boolean);
                   if (allOptions.length === 0) {
                     return (
                       <div className="p-3 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-[11px] text-slate-500 font-medium flex items-center justify-between gap-2">
@@ -1184,29 +1218,46 @@ export const AdminProducts = () => {
                       {allOptions.map((opt) => {
                         const isSelected = selectedSizes.includes(opt);
                         return (
-                          <button
+                          <div
                             key={opt}
-                            type="button"
-                            onClick={() => {
-                              setFormData(prev => {
-                                const current = Array.isArray(prev.sizes) ? prev.sizes : [];
-                                return {
-                                  ...prev,
-                                  sizes: current.includes(opt)
-                                    ? current.filter(item => item !== opt)
-                                    : [...current, opt]
-                                };
-                              });
-                            }}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                            className={`inline-flex items-center rounded-xl text-xs font-bold border transition-all overflow-hidden ${
                               isSelected
                                 ? 'bg-brandOrange-500 text-white border-brandOrange-500 shadow-xs'
-                                : 'bg-white text-slate-700 border-slate-200 hover:border-brandOrange-400 hover:text-brandOrange-600'
+                                : 'bg-white text-slate-700 border-slate-200 hover:border-brandOrange-400'
                             }`}
                           >
-                            {isSelected && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
-                            <span>{opt}</span>
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setFormData(prev => {
+                                  const current = Array.isArray(prev.sizes) ? prev.sizes : [];
+                                  return {
+                                    ...prev,
+                                    sizes: current.includes(opt)
+                                      ? current.filter(item => item !== opt)
+                                      : [...current, opt]
+                                  };
+                                });
+                              }}
+                              className="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1.5 cursor-pointer"
+                            >
+                              {isSelected && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
+                              <span>{opt}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => handleRemoveSizeOption(opt, e)}
+                              title={`Remove "${opt}"`}
+                              aria-label={`Remove ${opt}`}
+                              className={`pr-2 pl-1 py-1.5 transition-colors cursor-pointer ${
+                                isSelected
+                                  ? 'text-white/80 hover:text-white hover:bg-brandOrange-600'
+                                  : 'text-slate-400 hover:text-rose-600 hover:bg-rose-50'
+                              }`}
+                            >
+                              <X className="w-3.5 h-3.5 stroke-[2.5]" />
+                            </button>
+                          </div>
                         );
                       })}
                     </div>
