@@ -394,6 +394,37 @@ export const AdminProducts = () => {
     }
   };
 
+  const handleToggleStatus = async (product, e) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    const targetId = product.id || product._id;
+    const currentlyActive = product.status !== 'Inactive' && product.isActive !== false;
+    const nextIsActive = !currentlyActive;
+    const nextStatus = nextIsActive ? 'Active' : 'Inactive';
+    const updatedData = { ...product, status: nextStatus, isActive: nextIsActive };
+
+    setProducts(prev => prev.map(p => {
+      const isMatch = targetId && ((p.id && p.id === targetId) || (p._id && p._id === targetId));
+      return isMatch ? { ...p, status: nextStatus, isActive: nextIsActive } : p;
+    }));
+
+    try {
+      await productService.updateAdminProduct(targetId, updatedData);
+      showToast(
+        nextIsActive ? `"${product.name}" is now Active on the store!` : `"${product.name}" set to Inactive (hidden from store)`,
+        'success'
+      );
+    } catch (err) {
+      setProducts(prev => prev.map(p => {
+        const isMatch = targetId && ((p.id && p.id === targetId) || (p._id && p._id === targetId));
+        return isMatch ? { ...p, status: currentlyActive ? 'Active' : 'Inactive', isActive: currentlyActive } : p;
+      }));
+      showToast(`Could not update status: ${err.message}`, 'error');
+    }
+  };
+
   const handleOpenAdd = () => {
     setEditingProduct(null);
     setFormData({
@@ -409,6 +440,7 @@ export const AdminProducts = () => {
       description: '',
       image: '',
       status: 'Active',
+      isActive: true,
       isBestSeller: false,
       isFeatured: false
     });
@@ -416,10 +448,13 @@ export const AdminProducts = () => {
   };
 
   const handleOpenEdit = (product) => {
+    const resolvedStatus = (product.isActive === false || product.status === 'Inactive') ? 'Inactive' : 'Active';
     setEditingProduct(product);
     setFormData({
       ...product,
       brand: product.brand || '',
+      status: resolvedStatus,
+      isActive: resolvedStatus === 'Active',
       sizes: Array.isArray(product.sizes) ? product.sizes : (product.size ? [product.size] : [])
     });
     setModalOpen(true);
@@ -484,6 +519,8 @@ export const AdminProducts = () => {
       // so an old second image cannot reappear on the product details page.
       const productData = {
         ...formValues,
+        status: formValues.status === 'Inactive' ? 'Inactive' : 'Active',
+        isActive: formValues.status !== 'Inactive' && formValues.status !== 'Draft',
         sizes: cleanSizes,
         size: cleanSizes[0] || '',
         regularPrice,
@@ -965,18 +1002,23 @@ export const AdminProducts = () => {
                     </button>
                   </td>
                   <td className="py-3.5 px-4">
-                    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border shadow-2xs ${
-                      prod.status === 'Active' 
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
-                        : prod.status === 'Draft'
-                        ? 'bg-slate-100 text-slate-600 border-slate-200'
-                        : 'bg-rose-50 text-rose-700 border-rose-200'
-                    }`}>
+                    <button
+                      type="button"
+                      onClick={(e) => handleToggleStatus(prod, e)}
+                      title={prod.status === 'Inactive' ? 'Click to Activate and show on store' : 'Click to set Inactive'}
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border shadow-2xs cursor-pointer transition-all hover:scale-105 ${
+                        prod.status === 'Active' 
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' 
+                          : prod.status === 'Draft'
+                          ? 'bg-slate-100 text-slate-600 border-slate-200'
+                          : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                      }`}
+                    >
                       <span className={`w-1.5 h-1.5 rounded-full ${
                         prod.status === 'Active' ? 'bg-emerald-500' : prod.status === 'Draft' ? 'bg-slate-400' : 'bg-rose-500'
                       }`} />
                       {prod.status}
-                    </span>
+                    </button>
                   </td>
                   <td className="py-3.5 px-5 text-right">
                     <div className="flex items-center justify-end gap-1.5">
@@ -1436,6 +1478,40 @@ export const AdminProducts = () => {
                     checked={formData.isFeatured}
                     onChange={(e) => setFormData(prev => ({ ...prev, isFeatured: e.target.checked }))}
                     className="rounded text-purple-600 focus:ring-purple-500 w-4 h-4 cursor-pointer accent-purple-600"
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                </div>
+
+                <div
+                  className={`border rounded-2xl p-3 flex items-center justify-between cursor-pointer transition-colors ${
+                    formData.status !== 'Inactive'
+                      ? 'bg-emerald-50/60 border-emerald-200 hover:bg-emerald-50'
+                      : 'bg-rose-50/60 border-rose-200 hover:bg-rose-50'
+                  }`}
+                  onClick={() => setFormData(prev => {
+                    const nextStatus = prev.status === 'Inactive' ? 'Active' : 'Inactive';
+                    return { ...prev, status: nextStatus, isActive: nextStatus === 'Active' };
+                  })}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <CheckCircle2 className={`w-4 h-4 ${formData.status !== 'Inactive' ? 'text-emerald-600' : 'text-rose-500'}`} />
+                    <div>
+                      <span className="font-extrabold text-slate-800 text-xs block">
+                        {formData.status !== 'Inactive' ? 'Active on Patient Store' : 'Inactive (Hidden from Patients)'}
+                      </span>
+                      <span className="text-[10px] text-slate-500 font-medium block">
+                        Enable to show this product on the Shop &amp; Home pages
+                      </span>
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={formData.status !== 'Inactive'}
+                    onChange={(e) => {
+                      const nextStatus = e.target.checked ? 'Active' : 'Inactive';
+                      setFormData(prev => ({ ...prev, status: nextStatus, isActive: e.target.checked }));
+                    }}
+                    className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4 cursor-pointer accent-emerald-600"
                     onClick={(e) => e.stopPropagation()}
                   />
                 </div>

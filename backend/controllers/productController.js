@@ -25,6 +25,11 @@ const normalizeProductPayload = async (body) => {
     payload.images = [payload.image];
   }
 
+  if (typeof payload.status === 'string') {
+    if (payload.status === 'Active') payload.isActive = true;
+    else if (payload.status === 'Inactive' || payload.status === 'Draft') payload.isActive = false;
+  }
+
   // If category is a name string instead of ObjectId
   if (payload.category && typeof payload.category === 'string') {
     const categoryQuery = mongoose.Types.ObjectId.isValid(payload.category)
