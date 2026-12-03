@@ -11,7 +11,6 @@ import {
   Boxes, 
   CreditCard, 
   Star, 
-  MessageSquare, 
   Settings,
   Bell, 
   X, 
@@ -61,7 +60,6 @@ export const AdminSidebar = ({ isOpen, onClose }) => {
       title: 'Patient Care',
       items: [
         { name: 'Appointments', path: '/admin/appointments', icon: Calendar },
-        { name: 'Enquiries', path: '/admin/enquiries', icon: MessageSquare },
         { name: 'Reviews', path: '/admin/reviews', icon: Star },
       ]
     },

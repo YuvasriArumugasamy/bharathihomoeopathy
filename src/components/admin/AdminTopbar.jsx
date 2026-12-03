@@ -14,7 +14,6 @@ import {
   Search,
   ShoppingBag,
   Calendar,
-  MessageSquare,
   AlertTriangle
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -37,7 +36,6 @@ export const AdminTopbar = ({ onToggleSidebar }) => {
   const [categoryCounts, setCategoryCounts] = useState({
     orders: 0,
     appointments: 0,
-    enquiries: 0,
     inventory: 0,
     totalPending: 0
   });
@@ -73,7 +71,6 @@ export const AdminTopbar = ({ onToggleSidebar }) => {
     window.addEventListener('storage', updateStats);
     window.addEventListener('orders_updated', updateStats);
     window.addEventListener('appointments_updated', updateStats);
-    window.addEventListener('enquiries_updated', updateStats);
     window.addEventListener('admin_notifications_updated', updateStats);
     window.addEventListener('notifications_visited', updateStats);
 
@@ -82,7 +79,6 @@ export const AdminTopbar = ({ onToggleSidebar }) => {
       window.removeEventListener('storage', updateStats);
       window.removeEventListener('orders_updated', updateStats);
       window.removeEventListener('appointments_updated', updateStats);
-      window.removeEventListener('enquiries_updated', updateStats);
       window.removeEventListener('admin_notifications_updated', updateStats);
       window.removeEventListener('notifications_visited', updateStats);
       clearInterval(interval);
@@ -232,27 +228,6 @@ export const AdminTopbar = ({ onToggleSidebar }) => {
                       categoryCounts.appointments > 0 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-slate-50 text-slate-500 border-slate-200'
                     }`}>
                       {categoryCounts.appointments}
-                    </span>
-                  </Link>
-
-                  <Link
-                    to="/admin/enquiries"
-                    onClick={() => setNotificationsOpen(false)}
-                    className="flex items-center justify-between p-2.5 rounded-xl hover:bg-sky-50/80 border border-slate-100 hover:border-sky-200 transition-colors group gap-3"
-                  >
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <div className="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0 border border-sky-200/60 group-hover:scale-105 transition-transform">
-                        <MessageSquare className="w-4 h-4" />
-                      </div>
-                      <div className="text-left min-w-0 flex-1">
-                        <div className="text-xs font-bold text-slate-800 group-hover:text-sky-700 transition-colors truncate">Patient Enquiries</div>
-                        <div className="text-[11px] text-slate-500 truncate">New messages received</div>
-                      </div>
-                    </div>
-                    <span className={`text-xs font-black min-w-[28px] text-center px-2 py-1 rounded-lg border shrink-0 ${
-                      categoryCounts.enquiries > 0 ? 'bg-sky-50 text-sky-800 border-sky-200' : 'bg-slate-50 text-slate-500 border-slate-200'
-                    }`}>
-                      {categoryCounts.enquiries}
                     </span>
                   </Link>
 

@@ -10,7 +10,6 @@
 
 import { getStoredOrders } from './orderService';
 import { getStoredAppointments } from './appointmentService';
-import { getStoredEnquiries } from './enquiryService';
 import { getStoredProducts } from '../utils/productStorage';
 
 const DISMISSED_KEY = 'admin_dismissed_notifications';
@@ -157,34 +156,7 @@ export const getAdminNotifications = () => {
     console.warn('Could not read appointments for notifications:', e);
   }
 
-  // 3. New Patient Enquiries
-  try {
-    const enqs = typeof getStoredEnquiries === 'function' ? getStoredEnquiries() : [];
-    if (Array.isArray(enqs)) {
-      enqs
-        .filter(e => e && (e.status === 'New' || e.isRead === false))
-        .forEach(e => {
-          const notifId = `notif-enq-${e.id || e.enquiryId}`;
-          if (dismissedIds.includes(notifId)) return;
-
-          list.push({
-            id: notifId,
-            rawId: e.id || e.enquiryId,
-            type: 'Enquiry',
-            title: `New Enquiry: ${e.customer?.name || e.name || 'Patient'}`,
-            description: e.subject || e.message || 'Patient sent a consultation message.',
-            link: '/admin/enquiries',
-            time: 'Pending Reply',
-            priority: 'Medium',
-            createdAt: e.createdAt ? new Date(e.createdAt).getTime() : 0
-          });
-        });
-    }
-  } catch (e) {
-    console.warn('Could not read enquiries for notifications:', e);
-  }
-
-  // 4. Low stock products (warning alerts)
+  // 3. Low stock products (warning alerts)
   try {
     const prods = typeof getStoredProducts === 'function' ? getStoredProducts() : [];
     if (Array.isArray(prods)) {
@@ -222,15 +194,13 @@ export const getCategoryCounts = () => {
   const notifs = getAdminNotifications();
   const orders = notifs.filter(n => n.type === 'Order').length;
   const appointments = notifs.filter(n => n.type === 'Appointment').length;
-  const enquiries = notifs.filter(n => n.type === 'Enquiry').length;
   const inventory = notifs.filter(n => n.type === 'Inventory').length;
 
   return {
     orders,
     appointments,
-    enquiries,
     inventory,
-    totalPending: orders + appointments + enquiries + inventory
+    totalPending: orders + appointments + inventory
   };
 };
 

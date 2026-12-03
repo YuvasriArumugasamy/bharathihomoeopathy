@@ -7,7 +7,7 @@ import {
   Calendar, 
   Clock, 
   AlertTriangle, 
-  MessageSquare, 
+  Receipt, 
   Star,
   ArrowUpRight,
   ArrowDownRight,
@@ -35,7 +35,7 @@ import { orderService, getStoredOrders } from '../../services/orderService';
 import { productService } from '../../services/productService';
 import { appointmentService, getStoredAppointments } from '../../services/appointmentService';
 import { customerService, getStoredCustomers } from '../../services/customerService';
-import { enquiryService, getStoredEnquiries } from '../../services/enquiryService';
+import { billService, getStoredBills } from '../../services/billService';
 import { cloudSyncService } from '../../services/cloudSyncService';
 import { assets } from '../../assets';
 import { 
@@ -69,7 +69,7 @@ export const AdminDashboard = () => {
   });
   const [appointments, setAppointments] = useState(() => (typeof getStoredAppointments === 'function' ? getStoredAppointments() : []));
   const [customers, setCustomers] = useState(() => (typeof getStoredCustomers === 'function' ? getStoredCustomers() : []));
-  const [enquiries, setEnquiries] = useState(() => (typeof getStoredEnquiries === 'function' ? getStoredEnquiries() : []));
+  const [bills, setBills] = useState(() => (typeof getStoredBills === 'function' ? getStoredBills() : []));
   const [reviews, setReviews] = useState(() => {
     try {
       const raw = localStorage.getItem('admin_reviews_store');
@@ -137,7 +137,7 @@ export const AdminDashboard = () => {
     if (typeof getStoredOrders === 'function') setOrders(getStoredOrders());
     if (typeof getStoredAppointments === 'function') setAppointments(getStoredAppointments());
     if (typeof getStoredCustomers === 'function') setCustomers(getStoredCustomers());
-    if (typeof getStoredEnquiries === 'function') setEnquiries(getStoredEnquiries());
+    if (typeof getStoredBills === 'function') setBills(getStoredBills());
 
     try {
       const rawReviews = localStorage.getItem('admin_reviews_store');
@@ -151,14 +151,16 @@ export const AdminDashboard = () => {
     isFetchingRef.current = true;
 
     try {
-      const [liveOrders, liveProducts, liveApts] = await Promise.all([
+      const [liveOrders, liveProducts, liveApts, liveBills] = await Promise.all([
         orderService.getAdminOrders().catch(() => []),
         productService.getAdminProducts().catch(() => []),
-        appointmentService.getAdminAppointments().catch(() => [])
+        appointmentService.getAdminAppointments().catch(() => []),
+        billService.getBills().catch(() => [])
       ]);
       if (Array.isArray(liveOrders) && liveOrders.length > 0) setOrders(liveOrders);
       if (Array.isArray(liveProducts) && liveProducts.length > 0) setProducts(liveProducts);
       if (Array.isArray(liveApts) && liveApts.length > 0) setAppointments(liveApts);
+      if (Array.isArray(liveBills) && liveBills.length > 0) setBills(liveBills);
     } catch (err) {
       console.warn("Failed to load dashboard dynamic data:", err.message);
     } finally {
@@ -190,7 +192,6 @@ export const AdminDashboard = () => {
     window.addEventListener('storage', handleSync);
     window.addEventListener('appointments_updated', handleSync);
     window.addEventListener('orders_updated', handleSync);
-    window.addEventListener('enquiries_updated', handleSync);
     window.addEventListener('products_updated', handleSync);
     window.addEventListener('admin_inventory_updated', handleSync);
     window.addEventListener('focus', handleSync);
@@ -202,7 +203,6 @@ export const AdminDashboard = () => {
       window.removeEventListener('storage', handleSync);
       window.removeEventListener('appointments_updated', handleSync);
       window.removeEventListener('orders_updated', handleSync);
-      window.removeEventListener('enquiries_updated', handleSync);
       window.removeEventListener('products_updated', handleSync);
       window.removeEventListener('admin_inventory_updated', handleSync);
       window.removeEventListener('focus', handleSync);
@@ -399,8 +399,8 @@ export const AdminDashboard = () => {
 
   const lowStockCount = lowStockItems.length;
 
-  // Real Enquiries & Average Rating calculation
-  const newEnquiriesCount = enquiries.filter(e => e.status === 'New' || !e.isRead).length;
+  // Clinic Billing & Average Rating calculation
+  const completedBillsCount = bills.filter(b => b && b.status !== 'Cancelled').length;
 
   const averageRating = useMemo(() => {
     if (!Array.isArray(reviews) || reviews.length === 0) return '4.9 / 5';
@@ -422,7 +422,7 @@ export const AdminDashboard = () => {
       return { ...kpi, value: activeAppointments.length.toString() };
     }
     if (kpi.id === 'cust') return { ...kpi, value: customers.length.toString() };
-    if (kpi.id === 'enq') return { ...kpi, value: newEnquiriesCount.toString() };
+    if (kpi.id === 'billing') return { ...kpi, value: completedBillsCount.toString() };
     if (kpi.id === 'rev_rate') return { ...kpi, value: averageRating };
     return kpi;
   });
@@ -613,7 +613,7 @@ export const AdminDashboard = () => {
     Calendar,
     Clock,
     AlertTriangle,
-    MessageSquare,
+    Receipt,
     Star
   };
 
@@ -672,7 +672,7 @@ export const AdminDashboard = () => {
       topLine: 'bg-gradient-to-r from-rose-400 to-red-500',
       badge: 'bg-rose-50 text-rose-700 border-rose-200'
     },
-    'enq': {
+    'billing': {
       gradient: 'from-cyan-500/15 via-teal-500/5 to-transparent',
       border: 'border-cyan-200/90 hover:border-cyan-400',
       iconGradient: 'from-cyan-500 to-blue-600',
@@ -699,7 +699,7 @@ export const AdminDashboard = () => {
     'apt': '/admin/appointments',
     'pending_ord': '/admin/orders?status=Pending',
     'low_stock': '/admin/inventory',
-    'enq': '/admin/enquiries',
+    'billing': '/admin/billing',
     'rev_rate': '/admin/reviews'
   };
 
