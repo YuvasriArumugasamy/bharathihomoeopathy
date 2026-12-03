@@ -25,6 +25,7 @@ import brandRoutes from './routes/brandRoutes.js';
 import visitorRoutes from './routes/visitorRoutes.js';
 import sizeOptionRoutes from './routes/sizeOptionRoutes.js';
 import billRoutes from './routes/billRoutes.js';
+import uploadRoutes from './routes/uploadRoutes.js';
 import { cleanupTestCatalog, resetTestData } from './controllers/adminController.js';
 import { protect } from './middleware/authMiddleware.js';
 import { adminOnly } from './middleware/adminMiddleware.js';
@@ -115,6 +116,7 @@ app.use('/api/brands', brandRoutes);
 app.use('/api/visitors', visitorRoutes);
 app.use('/api/sizes', sizeOptionRoutes);
 app.use('/api/bills', billRoutes);
+app.use('/api/upload', uploadRoutes);
 app.post('/api/admin/reset-test-data', protect, adminOnly, resetTestData);
 app.post('/api/admin/cleanup-test-catalog', protect, adminOnly, cleanupTestCatalog);
 
