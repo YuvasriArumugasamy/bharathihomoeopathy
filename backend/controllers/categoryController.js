@@ -62,7 +62,10 @@ export const getCategories = async (req, res, next) => {
   try {
     await removeUnusedSeedCategories();
     const filter = { isActive: true };
-    const categories = await Category.find(filter).sort({ sortOrder: 1, name: 1 });
+    const isMinimal = req.query.minimal === '1' || req.query.minimal === 'true';
+    const categoriesQuery = Category.find(filter).sort({ sortOrder: 1, name: 1 });
+    if (isMinimal) categoriesQuery.select('-image');
+    const categories = await categoriesQuery;
 
     // Aggregate active product counts per category
     const productCounts = await Product.aggregate([

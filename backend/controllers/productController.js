@@ -5,7 +5,7 @@ import { validateProductInput } from '../validators/productValidator.js';
 import { getEffectivePrice, getStockStatus } from '../utils/productUtils.js';
 import { isLegacyTestProduct } from '../utils/testCatalogCleanup.js';
 
-const normalizeProductPayload = async (body) => {
+const normalizeProductPayload = async (body, existingProduct = null) => {
   const payload = { ...body };
   if (payload.regularPrice != null && payload.price == null) {
     payload.price = Number(payload.regularPrice);
@@ -43,11 +43,16 @@ const normalizeProductPayload = async (body) => {
         };
     const category = await Category.findOne(categoryQuery);
     if (!category) {
-      const error = new Error('Please select an active category created in Admin Categories');
-      error.statusCode = 400;
-      throw error;
+      if (existingProduct?.category) {
+        payload.category = existingProduct.category;
+      } else {
+        const error = new Error('Please select an active category created in Admin Categories');
+        error.statusCode = 400;
+        throw error;
+      }
+    } else {
+      payload.category = category._id;
     }
-    payload.category = category._id;
   }
   return payload;
 };
@@ -313,7 +318,7 @@ export const updateProduct = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Product not found' });
     }
 
-    const normalized = await normalizeProductPayload(req.body);
+    const normalized = await normalizeProductPayload(req.body, product);
 
     if (normalized.sku && normalized.sku !== product.sku) {
       const skuExists = await Product.findOne({ sku: normalized.sku.trim() });

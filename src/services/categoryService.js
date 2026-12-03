@@ -68,12 +68,12 @@ export const categoryService = {
   getStoredCategories,
   saveStoredCategories,
 
-  getCategories: async () => {
+  getCategories: async ({ minimal = false } = {}) => {
     try {
-      const res = await api.get('/categories');
+      const res = await api.get(minimal ? '/categories?minimal=1' : '/categories');
       if (res && res.data && Array.isArray(res.data) && res.data.length > 0) {
         const sanitized = sanitizeCategories(res.data);
-        saveStoredCategories(sanitized);
+        if (!minimal) saveStoredCategories(sanitized);
         return sanitized;
       }
     } catch {
@@ -93,8 +93,8 @@ export const categoryService = {
   },
 
   // Admin Methods
-  getAdminCategories: async () => {
-    return categoryService.getCategories();
+  getAdminCategories: async (options = {}) => {
+    return categoryService.getCategories(options);
   },
 
   createAdminCategory: async (categoryData) => {

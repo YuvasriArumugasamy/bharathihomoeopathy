@@ -122,7 +122,7 @@ export const Shop = () => {
 
   useEffect(() => {
     let cancelled = false;
-    categoryService.getCategories()
+    categoryService.getCategories({ minimal: true })
       .then((cats) => {
         if (!cancelled && Array.isArray(cats)) {
           setAdminCategories(filterLegacySeedCategories(cats));

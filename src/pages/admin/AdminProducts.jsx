@@ -322,7 +322,7 @@ export const AdminProducts = () => {
     };
     loadCategories();
     let cancelled = false;
-    categoryService.getAdminCategories()
+    categoryService.getAdminCategories({ minimal: true })
       .then((cats) => {
         if (!cancelled && Array.isArray(cats)) {
           const names = filterLegacySeedCategories(cats).map(c => c.name).filter(Boolean);

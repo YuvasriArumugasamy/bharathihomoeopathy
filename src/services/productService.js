@@ -158,7 +158,8 @@ const getInventoryStockMap = () => {
 const ensureSharedCategory = async (categoryValue) => {
   if (!categoryValue || /^[0-9a-fA-F]{24}$/.test(String(categoryValue))) return;
   const categoryName = String(categoryValue).trim();
-  const remote = await api.get('/categories');
+  if (/^medical--$/i.test(categoryName)) return;
+  const remote = await api.get('/categories?minimal=1');
   const remoteCategories = Array.isArray(remote?.data) ? remote.data : [];
   const alreadySaved = remoteCategories.some(category =>
     String(category.name || '').trim().toLowerCase() === categoryName.toLowerCase() ||
