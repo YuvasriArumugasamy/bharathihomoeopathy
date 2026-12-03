@@ -25,6 +25,7 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { assets } from '../assets';
+import animoCoverRingMp4 from '../assets/animo-cover-ring-vertical-960p.mp4';
 import { SectionHeader } from '../components/common/SectionHeader';
 import { ScrollReveal } from '../components/common/ScrollReveal';
 
@@ -225,7 +226,7 @@ export const About = () => {
           <div ref={videoContainerRef} className="lg:col-span-5 rounded-3xl overflow-hidden aspect-[4/5] bg-gradient-to-br from-slate-900 via-slate-800 to-amber-950 shadow-2xl border-2 border-white ring-4 ring-slate-100 relative group flex items-center justify-center">
             {loadVideo ? (
               <video
-                src={assets.animoCoverRing}
+                src={animoCoverRingMp4}
                 autoPlay
                 loop
                 muted

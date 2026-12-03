@@ -3,8 +3,8 @@ import { X, Globe2, ChevronDown, Check, ArrowRight, ShieldCheck, Sparkles, MapPi
 import modalBg from '../../assets/images/country-modal-bg.webp';
 import { countries } from '../../data/countries';
 
-export const CountryModal = () => {
-  const [isOpen, setIsOpen] = useState(false);
+export const CountryModal = ({ initialOpen = false }) => {
+  const [isOpen, setIsOpen] = useState(initialOpen);
   const [selectedCountry, setSelectedCountry] = useState('India');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');

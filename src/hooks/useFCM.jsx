@@ -1,8 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { onMessage } from 'firebase/messaging';
 import { useAuth } from '../context/AuthContext';
-import { registerAdminPush } from '../services/adminPush';
 
 export const playNotificationSound = () => {
   try {
@@ -42,6 +40,10 @@ export function useFCM() {
         if (typeof window === 'undefined' || !('Notification' in window) || !('serviceWorker' in navigator)) return;
         if (Notification.permission !== 'granted') return;
 
+        const [{ onMessage }, { registerAdminPush }] = await Promise.all([
+          import('firebase/messaging'),
+          import('../services/adminPush')
+        ]);
         const { messaging, registration } = await registerAdminPush();
         if (cancelled) return;
 

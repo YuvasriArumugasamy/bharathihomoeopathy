@@ -20,14 +20,8 @@ export function InitialLoader() {
   useEffect(() => {
     if (isAdmin || !visible) return;
 
-    const minimumDisplayTime = 2200;
+    const minimumDisplayTime = 600;
     const startedAt = Date.now();
-
-    const rotateImages = window.setInterval(() => {
-      if (assets?.loaders?.length) {
-        setImageIndex((current) => (current + 1) % assets.loaders.length);
-      }
-    }, 550);
 
     let hideTimeout;
     const hideLoader = () => {
@@ -52,7 +46,6 @@ export function InitialLoader() {
     const fallbackTimer = window.setTimeout(hideLoader, minimumDisplayTime + 400);
 
     return () => {
-      window.clearInterval(rotateImages);
       window.clearTimeout(hideTimeout);
       window.clearTimeout(fallbackTimer);
       window.removeEventListener('load', hideLoader);
@@ -64,9 +57,8 @@ export function InitialLoader() {
   return (
     <div className="initial-loader" role="status" aria-label="Loading website">
       <img
-        key={imageIndex}
         className="initial-loader__image"
-        src={assets.loaders[imageIndex]}
+        src={assets.logo}
         alt=""
       />
     </div>

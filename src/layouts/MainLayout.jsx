@@ -1,25 +1,39 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { TopContactBar } from '../components/common/TopContactBar';
 import { Navbar } from '../components/common/Navbar';
 import { Footer } from '../components/common/Footer';
 import { FloatingActions } from '../components/common/FloatingActions';
 import { MobileBottomBar } from '../components/common/MobileBottomBar';
-import { AuthModal } from '../components/auth/AuthModal';
-import { CountryModal } from '../components/common/CountryModal';
-import { TrackOrderModal } from '../components/common/TrackOrderModal';
-import { SymptomGuideModal } from '../components/common/SymptomGuideModal';
+import { useAuth } from '../context/AuthContext';
 import { assets } from '../assets';
+
+const AuthModal = lazy(() => import('../components/auth/AuthModal').then(m => ({ default: m.AuthModal })));
+const CountryModal = lazy(() => import('../components/common/CountryModal').then(m => ({ default: m.CountryModal })));
+const TrackOrderModal = lazy(() => import('../components/common/TrackOrderModal').then(m => ({ default: m.TrackOrderModal })));
+const SymptomGuideModal = lazy(() => import('../components/common/SymptomGuideModal').then(m => ({ default: m.SymptomGuideModal })));
 
 export const MainLayout = () => {
   const location = useLocation();
+  const { isAuthModalOpen } = useAuth();
   const isShopPage = location.pathname === '/shop' || location.pathname.startsWith('/shop');
   const [trackOrderOpen, setTrackOrderOpen] = useState(false);
+  const [symptomGuideMounted, setSymptomGuideMounted] = useState(false);
+  const [countryModalMounted, setCountryModalMounted] = useState(() => !localStorage.getItem('user_country'));
 
   useEffect(() => {
     const handleOpenTrack = () => setTrackOrderOpen(true);
+    const handleOpenSymptom = () => setSymptomGuideMounted(true);
+    const handleOpenCountry = () => setCountryModalMounted(true);
+
     window.addEventListener('open_track_order', handleOpenTrack);
-    return () => window.removeEventListener('open_track_order', handleOpenTrack);
+    window.addEventListener('open_symptom_guide', handleOpenSymptom);
+    window.addEventListener('open_country_modal', handleOpenCountry);
+    return () => {
+      window.removeEventListener('open_track_order', handleOpenTrack);
+      window.removeEventListener('open_symptom_guide', handleOpenSymptom);
+      window.removeEventListener('open_country_modal', handleOpenCountry);
+    };
   }, []);
 
   return (
@@ -28,22 +42,20 @@ export const MainLayout = () => {
       style={{ 
         backgroundImage: `url(${assets.paperBg})`, 
         backgroundSize: 'cover', 
-        backgroundAttachment: 'fixed',
         backgroundPosition: 'center'
       }}
     >
       <div className="print:hidden">
-        {/* Country Selection Modal */}
-        <CountryModal />
-
-        {/* Interactive Symptom & Classical Remedy Guide Modal */}
-        <SymptomGuideModal />
-
-        {/* Live Order Tracking Modal */}
-        <TrackOrderModal 
-          isOpen={trackOrderOpen} 
-          onClose={() => setTrackOrderOpen(false)} 
-        />
+        <Suspense fallback={null}>
+          {countryModalMounted && <CountryModal initialOpen={Boolean(localStorage.getItem('user_country'))} />}
+          {symptomGuideMounted && <SymptomGuideModal initialOpen />}
+          {trackOrderOpen && (
+            <TrackOrderModal 
+              isOpen={trackOrderOpen} 
+              onClose={() => setTrackOrderOpen(false)} 
+            />
+          )}
+        </Suspense>
 
         {/* Top Bar that scrolls away */}
         <TopContactBar />
@@ -70,7 +82,11 @@ export const MainLayout = () => {
         <MobileBottomBar />
 
         {/* Global Patient Auth Popup Modal (Register / Sign In) */}
-        <AuthModal />
+        {isAuthModalOpen && (
+          <Suspense fallback={null}>
+            <AuthModal />
+          </Suspense>
+        )}
       </div>
     </div>
   );

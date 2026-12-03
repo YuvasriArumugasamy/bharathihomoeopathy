@@ -171,8 +171,8 @@ const SYMPTOM_DATA = [
   }
 ];
 
-export const SymptomGuideModal = () => {
-  const [isOpen, setIsOpen] = useState(false);
+export const SymptomGuideModal = ({ initialOpen = false }) => {
+  const [isOpen, setIsOpen] = useState(initialOpen);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(SYMPTOM_DATA[0].category);
   const navigate = useNavigate();

@@ -96,6 +96,23 @@ export const Home = () => {
 
   // Dynamically load live active products from the shared catalog API
   const [products, setProducts] = useState([]);
+  const [heroVideoReady, setHeroVideoReady] = useState(false);
+
+  useEffect(() => {
+    let idleId;
+    let timerId;
+    const enableVideo = () => setHeroVideoReady(true);
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      idleId = window.requestIdleCallback(enableVideo, { timeout: 600 });
+    } else {
+      timerId = window.setTimeout(enableVideo, 200);
+    }
+    return () => {
+      if (idleId && 'cancelIdleCallback' in window) window.cancelIdleCallback(idleId);
+      if (timerId) window.clearTimeout(timerId);
+    };
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     const loadProducts = async (force = false) => {
@@ -108,19 +125,12 @@ export const Home = () => {
     };
     loadProducts();
     const handleSync = () => loadProducts(true);
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') loadProducts(true);
-    };
     window.addEventListener('drBharathiProductsUpdated', handleSync);
     window.addEventListener('storage', handleSync);
-    window.addEventListener('focus', handleSync);
-    document.addEventListener('visibilitychange', handleVisibility);
     return () => {
       cancelled = true;
       window.removeEventListener('drBharathiProductsUpdated', handleSync);
       window.removeEventListener('storage', handleSync);
-      window.removeEventListener('focus', handleSync);
-      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, []);
 
@@ -246,17 +256,20 @@ export const Home = () => {
     <div className="space-y-16 pb-12 w-full max-w-full overflow-x-hidden">
 
       {/* 1. Hero Section with Cinema Scrim and High-Contrast Typography */}
-      <section className="relative min-h-[500px] sm:min-h-[520px] lg:min-h-[540px] flex items-center justify-center border-b border-slate-200 overflow-hidden pt-20 pb-14 sm:py-20">
+      <section className="relative min-h-[500px] sm:min-h-[520px] lg:min-h-[540px] flex items-center justify-center border-b border-slate-200 overflow-hidden pt-20 pb-14 sm:py-20 bg-[#0d2230]">
 
-        {/* Background Video */}
-        <video
-          src={assets.bgVideo1 || assets.heroVideo}
-          autoPlay
-          loop
-          muted
-          playsInline
-          className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
-        />
+        {/* Background Video (deferred until idle so initial paint is instant) */}
+        {heroVideoReady && assets.bgVideo1 && (
+          <video
+            src={assets.bgVideo1}
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="metadata"
+            className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
+          />
+        )}
 
         {/* Cinema Contrast Scrim Overlay for ultra-clear text & button visibility */}
         <div className="absolute inset-0 bg-black/55 sm:bg-black/45 backdrop-brightness-[0.9] pointer-events-none" />
@@ -510,6 +523,8 @@ export const Home = () => {
             <img
               src={assets.bharathi}
               alt="Dr. Bharathi - Qualified Homeopathic Doctor"
+              loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover"
             />
           </div>
