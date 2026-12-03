@@ -493,16 +493,21 @@ export const AdminProducts = () => {
 
   const handleDelete = async (id) => {
     if (!id || isDeleting) return;
+    const previousProducts = products;
+
+    // Optimistically update UI immediately so delete feels instant
+    setProducts(prev => prev.filter(p => {
+      const isMatch = (p.id && String(p.id) === String(id)) || (p._id && String(p._id) === String(id));
+      return !isMatch;
+    }));
+    setDeleteConfirmId(null);
     setIsDeleting(true);
+
     try {
       await productService.deleteAdminProduct(id);
-      setProducts(prev => prev.filter(p => {
-        const isMatch = (p.id && String(p.id) === String(id)) || (p._id && String(p._id) === String(id));
-        return !isMatch;
-      }));
-      setDeleteConfirmId(null);
-      showToast('Product deleted from catalog and saved', 'info');
+      showToast('Product deleted from catalog', 'info');
     } catch (err) {
+      setProducts(previousProducts);
       showToast(`Failed to delete product: ${err.message || 'Please check your admin session and try again.'}`, 'error');
     } finally {
       setIsDeleting(false);

@@ -362,12 +362,10 @@ export const deleteProduct = async (req, res, next) => {
   try {
     const isMongoId = /^[0-9a-fA-F]{24}$/.test(req.params.id);
     const query = isMongoId ? { _id: req.params.id } : { $or: [{ sku: req.params.id }, { slug: req.params.id }] };
-    const product = await Product.findOne(query);
+    const product = await Product.findOneAndDelete(query).select('_id name sku');
     if (!product) {
       return res.status(404).json({ success: false, message: 'Product not found' });
     }
-
-    await Product.deleteOne({ _id: product._id });
 
     res.status(200).json({
       success: true,

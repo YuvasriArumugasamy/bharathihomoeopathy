@@ -31,10 +31,15 @@ class ApiClient {
       ...(options.headers || {})
     };
 
+    const timeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : 25000;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
     try {
       const response = await fetch(url, {
         ...options,
-        headers
+        headers,
+        signal: options.signal || controller.signal
       });
 
       const data = await response.json().catch(() => ({}));
@@ -51,7 +56,12 @@ class ApiClient {
 
       return data;
     } catch (error) {
+      if (error?.name === 'AbortError') {
+        throw new Error('Request timed out. Server is busy or waking up—please try again.');
+      }
       throw error;
+    } finally {
+      clearTimeout(timeoutId);
     }
   }
 
