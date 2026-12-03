@@ -1,54 +1,23 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { 
   Phone, 
   Mail, 
   MapPin, 
   Clock, 
-  Send, 
-  CheckCircle2, 
+  Navigation,
   MessageCircle,
   Leaf,
   ShieldCheck,
   UserCheck,
   Truck,
-  CreditCard,
-  ChevronRight,
-  Tag
+  CreditCard
 } from 'lucide-react';
 import { assets } from '../assets';
-import { SectionHeader } from '../components/common/SectionHeader';
 import { ScrollReveal } from '../components/common/ScrollReveal';
-import CustomPhoneInput from '../components/common/CustomPhoneInput';
-import { useToast } from '../context/ToastContext';
-import { enquiryService } from '../services/enquiryService';
-import { CLINIC_GOOGLE_MAPS_URL } from '../data/adminSettingsData';
+import { CLINIC_GOOGLE_MAPS_URL, CLINIC_GOOGLE_MAPS_EMBED_URL } from '../data/adminSettingsData';
 
 export const Contact = () => {
-  const { showToast } = useToast();
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    subject: '',
-    message: ''
-  });
-  const [submitted, setSubmitted] = useState(false);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!formData.name || !formData.phone || !formData.message) {
-      showToast('Please fill in required fields', 'warning');
-      return;
-    }
-    try {
-      await enquiryService.submitEnquiry(formData);
-      setSubmitted(true);
-      showToast('Your message has been sent to Dr. Bharathi’s clinic desk!', 'success');
-    } catch (err) {
-      showToast('Failed to submit message: ' + err.message, 'error');
-    }
-  };
 
   return (
     <div className="space-y-12 pb-12 w-full max-w-full overflow-x-hidden">
@@ -109,9 +78,9 @@ export const Contact = () => {
         </div>
       </section>
 
-      {/* 2. Main 2-Column Contact Info + Form */}
+      {/* 2. Main 2-Column Contact Info + Clinic Map */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
           
           {/* Left: Contact Info Cards */}
           <ScrollReveal direction="left" className="lg:col-span-5 space-y-4">
@@ -193,151 +162,52 @@ export const Contact = () => {
 
           </ScrollReveal>
 
-          {/* Right: Enquiry Form Card */}
-          <ScrollReveal direction="right" className="lg:col-span-7">
-            <div className="bg-white/95 backdrop-blur-2xl rounded-3xl p-6 sm:p-10 border border-slate-200/90 shadow-[0_15px_45px_rgba(15,23,42,0.08)] relative">
-            {/* Top Accent Gradient Line */}
-            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-brandOrange-500 via-amber-400 to-[#0b344d] rounded-t-3xl" />
+          {/* Right: Clinic Location Map Card */}
+          <ScrollReveal direction="right" className="lg:col-span-7 flex">
+            <div className="bg-white/95 backdrop-blur-2xl rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-[0_15px_45px_rgba(15,23,42,0.08)] relative w-full flex flex-col overflow-hidden">
+              {/* Top Accent Gradient Line */}
+              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-brandOrange-500 via-amber-400 to-[#0b344d] rounded-t-3xl" />
 
-            {!submitted ? (
-              <form onSubmit={handleSubmit} className="space-y-4.5 text-xs">
-                
-                {/* Header Title */}
-                <div className="flex items-center gap-3.5 pb-5 border-b border-slate-100 mb-2">
+              {/* Header Title */}
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-slate-100 mb-5">
+                <div className="flex items-center gap-3.5">
                   <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-[#0b344d] to-[#18587c] text-white flex items-center justify-center shrink-0 shadow-md shadow-[#0b344d]/25 ring-4 ring-sky-500/10">
-                    <Send className="w-5 h-5 text-white" />
+                    <MapPin className="w-5 h-5 text-white" />
                   </div>
                   <div>
                     <h3 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                      Send Us a Message
+                      Find Our Clinic
                     </h3>
                     <p className="text-xs text-slate-500 font-medium mt-0.5">
-                      Our clinic desk will reply within 24 hours
+                      Bharathi Homeopathy Clinic, Melapalayam, Tirunelveli
                     </p>
                   </div>
                 </div>
 
-                {/* Name & Phone Row */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[11px] font-black text-slate-900 uppercase tracking-wider mb-1.5">
-                      Your Name <span className="text-rose-500">*</span>
-                    </label>
-                    <div className="relative group/input">
-                      <div className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-orange-50 border border-orange-200/60 text-brandOrange-600 flex items-center justify-center pointer-events-none group-focus-within/input:bg-[#f97316] group-focus-within/input:text-white group-focus-within/input:border-[#f97316] transition-all duration-200 shadow-2xs">
-                        <UserCheck className="w-4 h-4" />
-                      </div>
-                      <input
-                        type="text"
-                        required
-                        placeholder="Enter your name"
-                        value={formData.name}
-                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        className="w-full pl-12 pr-4 py-3.5 bg-white border border-slate-200/90 rounded-2xl focus:outline-none focus:border-brandOrange-500 focus:ring-4 focus:ring-brandOrange-500/10 transition-all duration-300 text-xs sm:text-[13px] text-slate-900 font-bold placeholder-slate-400 shadow-2xs hover:border-slate-300"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-black text-slate-900 uppercase tracking-wider mb-1.5">
-                      Phone Number <span className="text-rose-500">*</span>
-                    </label>
-                    <CustomPhoneInput
-                      country="in"
-                      value={formData.phone}
-                      onChange={(phone) => setFormData({ ...formData, phone })}
-                      placeholder="Enter your phone number"
-                      required
-                    />
-                  </div>
-                </div>
-
-                {/* Email & Subject Row */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[11px] font-black text-slate-900 uppercase tracking-wider mb-1.5">
-                      Email Address
-                    </label>
-                    <div className="relative group/input">
-                      <div className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-purple-50 border border-purple-200/60 text-purple-600 flex items-center justify-center pointer-events-none group-focus-within/input:bg-purple-600 group-focus-within/input:text-white group-focus-within/input:border-purple-600 transition-all duration-200 shadow-2xs">
-                        <Mail className="w-4 h-4" />
-                      </div>
-                      <input
-                        type="email"
-                        placeholder="Enter your email"
-                        value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                        className="w-full pl-12 pr-4 py-3.5 bg-white border border-slate-200/90 rounded-2xl focus:outline-none focus:border-brandOrange-500 focus:ring-4 focus:ring-brandOrange-500/10 transition-all duration-300 text-xs sm:text-[13px] text-slate-900 font-bold placeholder-slate-400 shadow-2xs hover:border-slate-300"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-black text-slate-900 uppercase tracking-wider mb-1.5">
-                      Subject
-                    </label>
-                    <div className="relative group/input">
-                      <div className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-teal-50 border border-teal-200/60 text-teal-600 flex items-center justify-center pointer-events-none group-focus-within/input:bg-teal-500 group-focus-within/input:text-white group-focus-within/input:border-teal-500 transition-all duration-200 shadow-2xs">
-                        <Tag className="w-4 h-4" />
-                      </div>
-                      <input
-                        type="text"
-                        placeholder="e.g. Remedy Consultation"
-                        value={formData.subject}
-                        onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                        className="w-full pl-12 pr-4 py-3.5 bg-white border border-slate-200/90 rounded-2xl focus:outline-none focus:border-brandOrange-500 focus:ring-4 focus:ring-brandOrange-500/10 transition-all duration-300 text-xs sm:text-[13px] text-slate-900 font-bold placeholder-slate-400 shadow-2xs hover:border-slate-300"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Message Textarea */}
-                <div>
-                  <label className="block text-[11px] font-black text-slate-900 uppercase tracking-wider mb-1.5">
-                    Your Message <span className="text-rose-500">*</span>
-                  </label>
-                  <div className="relative group/input">
-                    <textarea
-                      rows={4}
-                      required
-                      placeholder="How can Dr. Bharathi’s care team help you?"
-                      value={formData.message}
-                      onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                      className="w-full p-4 bg-white border border-slate-200/90 rounded-2xl focus:outline-none focus:border-brandOrange-500 focus:ring-4 focus:ring-brandOrange-500/10 transition-all duration-300 text-xs sm:text-[13px] text-slate-900 font-bold placeholder-slate-400 shadow-2xs hover:border-slate-300"
-                    />
-                  </div>
-                </div>
-
-                {/* Submit Button */}
-                <div className="pt-2">
-                  <button
-                    type="submit"
-                    className="btn-gradient-orange w-full sm:w-auto shadow-lg shadow-orange-500/30 hover:scale-105 transition-transform duration-200 px-8 py-3.5 rounded-2xl"
-                  >
-                    <Send className="w-4 h-4" />
-                    <span>Send Message</span>
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <div className="text-center py-10 space-y-4">
-                <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto shadow-sm">
-                  <CheckCircle2 className="w-8 h-8" />
-                </div>
-                <h3 className="text-xl font-bold text-navy-950">Message Sent!</h3>
-                <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                  Thank you for contacting Dr. Bharathi’s Homeo Care. Our clinic desk will reply within 24 hours.
-                </p>
-                <button
-                  onClick={() => setSubmitted(false)}
-                  className="text-xs font-bold text-brandOrange-600 hover:underline"
+                <a
+                  href={CLINIC_GOOGLE_MAPS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-gradient-orange text-xs shadow-md shadow-orange-500/25 hover:scale-105 transition-transform duration-200 px-4 py-2.5 rounded-2xl inline-flex items-center justify-center gap-2 shrink-0"
                 >
-                  Send Another Message
-                </button>
+                  <Navigation className="w-3.5 h-3.5" />
+                  <span>Get Directions</span>
+                </a>
               </div>
-            )}
-          </div>
-        </ScrollReveal>
+
+              {/* Embedded Google Map */}
+              <div className="relative flex-1 min-h-[320px] sm:min-h-[380px] lg:min-h-[400px] w-full rounded-2xl overflow-hidden border border-slate-200/80 shadow-inner bg-slate-100">
+                <iframe
+                  title="Bharathi Homeopathy Clinic Location Map"
+                  src={CLINIC_GOOGLE_MAPS_EMBED_URL}
+                  className="w-full h-full min-h-[320px] sm:min-h-[380px] lg:min-h-[400px] border-0"
+                  loading="lazy"
+                  allowFullScreen
+                  referrerPolicy="no-referrer-when-downgrade"
+                />
+              </div>
+            </div>
+          </ScrollReveal>
 
         </div>
       </section>

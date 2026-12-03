@@ -1,4 +1,5 @@
 export const CLINIC_GOOGLE_MAPS_URL = "https://www.google.com/maps/place/Bharathi+Homeopathy+Clinic/@8.7031588,77.7135323,17z/data=!3m1!4b1!4m6!3m5!1s0x3b0413b49ff4d085:0x36f1c149b4918222!8m2!3d8.7031588!4d77.7135323!16s%2Fg%2F11mcxk98mj?entry=ttu&g_ep=EgoyMDI2MTEzMC4wIKXMDSoASAFQAw%3D%3D";
+export const CLINIC_GOOGLE_MAPS_EMBED_URL = "https://maps.google.com/maps?q=Bharathi+Homeopathy+Clinic,+Municipality+complex,+143,+Nethaji+Rd,+Melapalayam,+Tirunelveli,+Tamil+Nadu+627005&ll=8.7031588,77.7135323&z=17&output=embed";
 
 export const initialAdminSettings = {
   general: {
@@ -29,7 +30,7 @@ export const initialAdminSettings = {
     state: "Tamil Nadu",
     pincode: "627005",
     country: "India",
-    googleMapsEmbedUrl: ""
+    googleMapsEmbedUrl: CLINIC_GOOGLE_MAPS_EMBED_URL
   },
   workingHours: {
     mondayFriday: "09:30 AM - 01:30 PM, 05:30 PM - 09:30 PM",
