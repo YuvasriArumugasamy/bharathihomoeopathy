@@ -1,0 +1,18 @@
+name: Keep Render Server Alive
+
+on:
+  schedule:
+    # Run every 10 minutes
+    - cron: '*/10 * * * *'
+  workflow_dispatch: # Manual trigger option
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Render Backend
+        run: |
+          echo "Pinging Render server..."
+          curl -f https://bharathihomoeopathy.onrender.com/api || echo "Server is waking up..."
+          sleep 10
+          curl -f https://bharathihomoeopathy.onrender.com/api || echo "Server may still be starting..."

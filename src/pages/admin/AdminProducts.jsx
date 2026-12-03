@@ -35,6 +35,7 @@ import { filterLegacySeedCategories } from '../../utils/categoryDefaults';
 import { slugify } from '../../utils/slugify';
 import { demoProducts } from '../../data/products';
 import { resolveProductImage } from '../../utils/productStorage';
+import { uploadImageToFirebase } from '../../utils/firebaseStorage';
 
 const getProductImageFallback = (product) => {
   return resolveProductImage(product);
@@ -460,7 +461,7 @@ export const AdminProducts = () => {
     setModalOpen(true);
   };
 
-  const handleImageFileUpload = (e) => {
+  const handleImageFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -474,15 +475,26 @@ export const AdminProducts = () => {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      setFormData(prev => ({ ...prev, image: reader.result }));
+    // Show loading state
+    setFormData(prev => ({ ...prev, imageUploading: true }));
+    showToast('Uploading image to Firebase Storage...', 'info');
+
+    try {
+      // Upload to Firebase Storage and get URL
+      const imageUrl = await uploadImageToFirebase(file, 'products');
+      
+      setFormData(prev => ({ 
+        ...prev, 
+        image: imageUrl,
+        imageUploading: false 
+      }));
+      
       showToast('Image uploaded successfully!', 'success');
-    };
-    reader.onerror = () => {
-      showToast('Failed to read image file', 'error');
-    };
-    reader.readAsDataURL(file);
+    } catch (error) {
+      console.error('Image upload failed:', error);
+      setFormData(prev => ({ ...prev, imageUploading: false }));
+      showToast(`Failed to upload image: ${error.message}`, 'error');
+    }
   };
 
   const handleSave = async (e) => {
@@ -1527,9 +1539,17 @@ export const AdminProducts = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2.5 bg-gradient-to-r from-brandOrange-500 to-amber-500 hover:from-brandOrange-600 hover:to-amber-600 text-white font-black rounded-xl shadow-md shadow-brandOrange-500/25 transition-all cursor-pointer"
+                  disabled={formData.imageUploading}
+                  className="px-6 py-2.5 bg-gradient-to-r from-brandOrange-500 to-amber-500 hover:from-brandOrange-600 hover:to-amber-600 text-white font-black rounded-xl shadow-md shadow-brandOrange-500/25 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                 >
-                  Save Product
+                  {formData.imageUploading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Uploading Image...</span>
+                    </>
+                  ) : (
+                    <span>Save Product</span>
+                  )}
                 </button>
               </div>
             </form>

@@ -22,6 +22,16 @@ window.addEventListener('vite:preloadError', (event) => {
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '968192588862-u9i40gh2jtkqgen53e3s0jk1h6o421hh.apps.googleusercontent.com';
 
+// Wake up Render backend server if it's sleeping (Free tier auto-sleeps after 15 mins)
+const API_URL = import.meta.env.VITE_API_URL;
+if (API_URL && API_URL.includes('render.com')) {
+  // Silent ping to wake the server - don't block UI rendering
+  fetch(API_URL, { method: 'HEAD' }).catch(() => {
+    // Retry once after 5 seconds if initial ping fails
+    setTimeout(() => fetch(API_URL, { method: 'HEAD' }).catch(() => {}), 5000);
+  });
+}
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>

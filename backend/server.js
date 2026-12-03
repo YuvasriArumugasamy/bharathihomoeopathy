@@ -127,6 +127,15 @@ const PORT = process.env.PORT || 5000;
 if (process.env.NODE_ENV !== 'test') {
   app.listen(PORT, () => {
     console.log(`[Server] Dr. Bharathi's Homeo Care Backend running on port ${PORT} in ${process.env.NODE_ENV || 'development'} mode`);
+    
+    // Keep Render server awake (only in production)
+    if (process.env.NODE_ENV === 'production') {
+      const RENDER_URL = process.env.RENDER_EXTERNAL_URL || 'https://bharathihomoeopathy.onrender.com';
+      setInterval(() => {
+        fetch(`${RENDER_URL}/api/health`, { method: 'HEAD' })
+          .catch(() => console.log('[KeepAlive] Self-ping failed (this is expected behavior)'));
+      }, 14 * 60 * 1000); // Ping every 14 minutes (Render sleeps after 15 mins)
+    }
   });
 }
 
