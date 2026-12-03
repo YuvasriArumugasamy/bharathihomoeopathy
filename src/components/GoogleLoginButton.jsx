@@ -49,7 +49,7 @@ const GoogleLoginButton = ({ onSuccess, onError }) => {
           useOneTap={false}
           shape="rectangular"
           size="large"
-          width="100%"
+          width="300"
           text="signin_with"
           theme="outline"
         />

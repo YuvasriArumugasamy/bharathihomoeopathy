@@ -22,6 +22,8 @@ export const SeoManager = () => {
       }
 
       let matchedPage = pageList.find(p => p.route === currentPath);
+      const canonicalBase = (globalSeo.canonicalUrl || window.location.origin).replace(/\/+$/, '');
+      const currentUrl = `${canonicalBase}${currentPath === '/' ? '/' : currentPath}`;
 
       // Handle product detail or special dynamic paths
       if (!matchedPage && currentPath.startsWith('/product/')) {
@@ -40,6 +42,7 @@ export const SeoManager = () => {
         // Fallback for admin or unindexed utility routes
         if (currentPath.startsWith('/admin')) {
           document.title = "Admin Portal | Dr. Bharathi’s Homeo Care";
+          document.querySelector('meta[name="robots"]')?.setAttribute('content', 'noindex, nofollow');
           return;
         }
         matchedPage = {
@@ -72,10 +75,11 @@ export const SeoManager = () => {
       // 3. Update Standard Meta Tags
       setMeta('description', matchedPage.metaDescription || globalSeo.metaDescription);
       setMeta('keywords', matchedPage.focusKeyword ? `${matchedPage.focusKeyword}, ${globalSeo.keywords}` : globalSeo.keywords);
-      setMeta('robots', globalSeo.robotsIndex !== false ? 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1' : 'noindex, nofollow');
+      const shouldIndex = globalSeo.robotsIndex !== false && !['/cart', '/wishlist', '/checkout', '/login', '/register', '/my-account'].includes(currentPath);
+      const shouldFollow = globalSeo.robotsFollow !== false;
+      setMeta('robots', `${shouldIndex ? 'index' : 'noindex'}, ${shouldFollow ? 'follow' : 'nofollow'}`);
 
       // 4. Update OpenGraph Tags
-      const currentUrl = window.location.origin + location.pathname;
       setMeta('og:title', matchedPage.metaTitle || globalSeo.metaTitle, true);
       setMeta('og:description', matchedPage.metaDescription || globalSeo.metaDescription, true);
       setMeta('og:url', currentUrl, true);
@@ -116,48 +120,37 @@ export const SeoManager = () => {
         "@graph": [
           {
             "@type": ["MedicalBusiness", "Physician", "LocalBusiness"],
-            "@id": `${window.location.origin}/#clinic`,
+            "@id": `${canonicalBase}/#clinic`,
             "name": "Dr. Bharathi’s Homeo Care",
-            "url": window.location.origin,
-            "logo": `${window.location.origin}/logo.png`,
-            "image": globalSeo.socialShare?.ogImage || `${window.location.origin}/logo.png`,
-            "telephone": "+91 94431 82828",
+            "url": canonicalBase,
+            "logo": `${canonicalBase}/logo.png`,
+            "image": globalSeo.socialShare?.ogImage || `${canonicalBase}/logo.png`,
+            "telephone": "+91 90258 54711",
             "priceRange": "₹₹",
             "medicalSpecialty": "Homeopathy",
             "description": globalSeo.metaDescription,
             "address": {
               "@type": "PostalAddress",
-              "streetAddress": "Main Road, Thillai Nagar",
-              "addressLocality": "Tiruchirappalli",
+              "streetAddress": "Municipality complex, 143, Nethaji Rd, Melapalayam",
+              "addressLocality": "Tirunelveli",
               "addressRegion": "Tamil Nadu",
-              "postalCode": "620018",
+              "postalCode": "627005",
               "addressCountry": "IN"
-            },
-            "geo": {
-              "@type": "GeoCoordinates",
-              "latitude": 10.7905,
-              "longitude": 78.7047
             },
             "openingHoursSpecification": [
               {
                 "@type": "OpeningHoursSpecification",
                 "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
-                "opens": "09:00",
-                "closes": "21:00"
+                "opens": "09:30",
+                "closes": "13:30"
               },
               {
                 "@type": "OpeningHoursSpecification",
-                "dayOfWeek": ["Sunday"],
-                "opens": "10:00",
-                "closes": "14:00"
+                "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+                "opens": "17:30",
+                "closes": "21:30"
               }
-            ],
-            "aggregateRating": {
-              "@type": "AggregateRating",
-              "ratingValue": "4.9",
-              "bestRating": "5",
-              "ratingCount": "1250"
-            }
+            ]
           },
           {
             "@type": "WebPage",
@@ -167,9 +160,9 @@ export const SeoManager = () => {
             "description": matchedPage.metaDescription || globalSeo.metaDescription,
             "isPartOf": {
               "@type": "WebSite",
-              "@id": `${window.location.origin}/#website`,
+              "@id": `${canonicalBase}/#website`,
               "name": "Dr. Bharathi’s Homeo Care",
-              "url": window.location.origin
+              "url": canonicalBase
             }
           }
         ]

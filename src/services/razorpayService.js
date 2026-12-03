@@ -82,14 +82,14 @@ export const openRazorpayCheckout = async ({
   // Load checkout SDK
   await loadRazorpayCheckout();
 
-  let keyId = getRazorpayKey();
-  let backendOrderId = null;
-
   const res = await api.post('/payments/razorpay/order', orderId
     ? { orderId, currency }
     : { amount: amountInPaise, currency, receipt: `dhc_${Date.now()}` });
-  if (res?.data?.id) backendOrderId = res.data.id;
-  if (res?.data?.key) keyId = res.data.key;
+  // The API wraps its payload in `data`; use the server-created order and
+  // matching public key instead of falling through to a stale local key.
+  const paymentData = res?.data?.data;
+  const backendOrderId = paymentData?.id;
+  const keyId = paymentData?.key || getRazorpayKey();
   if (!backendOrderId) throw new Error('Payment gateway did not create a secure payment order.');
 
   if (!keyId) {
@@ -101,7 +101,7 @@ export const openRazorpayCheckout = async ({
   return new Promise((resolve, reject) => {
     const options = {
       key: keyId,
-      amount: amountInPaise,
+      amount: Number(paymentData?.amount) || amountInPaise,
       currency,
       name: 'Dr. Bharathi’s Homeo Care',
       description: 'Homeopathic Medicine & Care Order',

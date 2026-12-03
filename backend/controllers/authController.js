@@ -53,9 +53,14 @@ export const login = async (req, res, next) => {
       return res.status(400).json({ success: false, message: errors.join(', ') });
     }
 
-    const { email, password } = req.body;
-
-    const user = await User.findOne({ email }).select('+password');
+    const { email: loginId, password } = req.body;
+    const identifier = String(loginId || '').trim();
+    const user = await User.findOne({
+      $or: [
+        { email: identifier.toLowerCase() },
+        { phone: identifier }
+      ]
+    }).select('+password');
     if (!user) {
       return res.status(401).json({ success: false, message: 'Invalid email or password' });
     }

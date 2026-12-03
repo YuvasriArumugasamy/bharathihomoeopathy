@@ -40,6 +40,7 @@ const AdminAppointments = React.lazy(() => import('./pages/admin/AdminAppointmen
 const AdminInventory = React.lazy(() => import('./pages/admin/AdminInventory').then(module => ({ default: module.AdminInventory })));
 const AdminPayments = React.lazy(() => import('./pages/admin/AdminPayments').then(module => ({ default: module.AdminPayments })));
 const AdminReviews = React.lazy(() => import('./pages/admin/AdminReviews').then(module => ({ default: module.AdminReviews })));
+const AdminBlog = React.lazy(() => import('./pages/admin/AdminBlog').then(module => ({ default: module.AdminBlog })));
 const AdminEnquiries = React.lazy(() => import('./pages/admin/AdminEnquiries').then(module => ({ default: module.AdminEnquiries })));
 const AdminSettings = React.lazy(() => import('./pages/admin/AdminSettings').then(module => ({ default: module.AdminSettings })));
 const AdminNotifications = React.lazy(() => import('./pages/admin/AdminNotifications').then(module => ({ default: module.AdminNotifications })));
@@ -151,7 +152,7 @@ export default function App() {
         <Route path="inventory" element={<AdminInventory />} />
         <Route path="payments" element={<AdminPayments />} />
         <Route path="reviews" element={<AdminReviews />} />
-        <Route path="blog" element={<Navigate to="/admin" replace />} />
+        <Route path="blog" element={<AdminBlog />} />
         <Route path="enquiries" element={<AdminEnquiries />} />
         <Route path="seo" element={<Navigate to="/admin" replace />} />
         <Route path="settings" element={<AdminSettings />} />

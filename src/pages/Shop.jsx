@@ -24,56 +24,28 @@ import { useToast } from '../context/ToastContext';
 import { ProductCard } from '../components/shop/ProductCard';
 import { ScrollReveal } from '../components/common/ScrollReveal';
 import { demoProducts } from '../data/products';
-import { getStoredProducts, isMatchingCategory } from '../utils/productStorage';
+import { isMatchingCategory } from '../utils/productStorage';
 import { cloudSyncService } from '../services/cloudSyncService';
 import { brandService } from '../services/brandService';
+import { categoryService } from '../services/categoryService';
 import { filterLegacySeedCategories } from '../utils/categoryDefaults';
 import { productService } from '../services/productService';
 
 export const Shop = () => {
-  const [allProducts, setAllProducts] = useState(() => getStoredProducts());
+  const [allProducts, setAllProducts] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
 
-  useEffect(() => {
-    const handleSync = () => {
-      setAllProducts(getStoredProducts());
-    };
-    window.addEventListener('drBharathiProductsUpdated', handleSync);
-    window.addEventListener('storage', handleSync);
-    return () => {
-      window.removeEventListener('drBharathiProductsUpdated', handleSync);
-      window.removeEventListener('storage', handleSync);
-    };
-  }, []);
-
   // The public shop must load the shared MongoDB catalog. Admin localStorage
-  // belongs to that browser only, so it cannot populate a customer's device.
+  // belongs to that browser only, so it cannot populate a customer's device
+  // or flash stale browser-only products before the live catalog arrives.
   useEffect(() => {
     let cancelled = false;
 
-    const loadCatalog = async () => {
+    const loadCatalog = async (force = false) => {
       try {
-        const firstPage = await productService.getProducts({ page: 1, limit: 50 });
-        const products = Array.isArray(firstPage?.data) ? [...firstPage.data] : [];
-        const totalPages = Number(firstPage?.pagination?.totalPages) || 1;
+        const products = await productService.getAllProducts({ force });
         if (!cancelled) {
-          setAllProducts(products);
-          setCatalogLoading(false);
-        }
-
-        if (totalPages > 1) {
-          const remainingPages = await Promise.all(
-            Array.from({ length: totalPages - 1 }, (_, index) =>
-              productService.getProducts({ page: index + 2, limit: 50 })
-            )
-          );
-          remainingPages.forEach(page => {
-            if (Array.isArray(page?.data)) products.push(...page.data);
-          });
-          if (!cancelled) {
-            const byId = new Map(products.map(product => [String(product.id || product._id), product]));
-            setAllProducts([...byId.values()]);
-          }
+          setAllProducts(Array.isArray(products) ? products : []);
         }
       } catch (error) {
         console.error('Failed to load the live product catalog:', error);
@@ -83,7 +55,31 @@ export const Shop = () => {
     };
 
     loadCatalog();
-    return () => { cancelled = true; };
+
+    const handleRefresh = () => loadCatalog(true);
+    const handleStorage = (event) => {
+      if (!event?.key || event.key === 'admin_products_store' || event.key === 'drBharathiProductsCatalog') {
+        loadCatalog(true);
+      }
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        loadCatalog(true);
+      }
+    };
+
+    window.addEventListener('drBharathiProductsUpdated', handleRefresh);
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener('focus', handleRefresh);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener('drBharathiProductsUpdated', handleRefresh);
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('focus', handleRefresh);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, []);
   const [searchParams, setSearchParams] = useSearchParams();
   const initialCategory = searchParams.get('category') || 'All Categories';
@@ -125,6 +121,15 @@ export const Shop = () => {
   });
 
   useEffect(() => {
+    let cancelled = false;
+    categoryService.getCategories()
+      .then((cats) => {
+        if (!cancelled && Array.isArray(cats)) {
+          setAdminCategories(filterLegacySeedCategories(cats));
+        }
+      })
+      .catch(() => {});
+
     const handleCatSync = () => {
       try {
         const raw = localStorage.getItem('admin_categories_store');
@@ -148,6 +153,7 @@ export const Shop = () => {
     });
 
     return () => {
+      cancelled = true;
       window.removeEventListener('drBharathiCategoriesUpdated', handleCatSync);
       window.removeEventListener('storage', handleCatSync);
       if (typeof unsubCloud === 'function') unsubCloud();
@@ -312,6 +318,14 @@ export const Shop = () => {
     setSearchParams(newParams);
   };
 
+  const toggleFilter = (currentList, setter, value) => {
+    setter(
+      currentList.includes(value)
+        ? currentList.filter(item => item !== value)
+        : [...currentList, value]
+    );
+  };
+
   const clearAllFilters = () => {
     setSearchTerm('');
     setSelectedCategory('All Categories');
@@ -345,8 +359,8 @@ export const Shop = () => {
       }
 
       // 3. Price Filter
-      const price = Number(prod.salePrice || prod.price);
-      if (price < minPrice || price > maxPrice) return false;
+      const price = Number(prod.salePrice ?? prod.offerPrice ?? prod.price ?? 0);
+      if (price < minPrice || (maxPrice < 5000 && price > maxPrice)) return false;
 
       // 4. Form Filter
       if (selectedForm.length > 0) {
@@ -364,7 +378,9 @@ export const Shop = () => {
       }
 
       return true;
-    }).sort((a, b) => {
+    }).map((product, index) => ({ product, index })).sort((entryA, entryB) => {
+      const a = entryA.product;
+      const b = entryB.product;
       const priceA = Number(a.salePrice ?? a.offerPrice ?? a.price) || 0;
       const priceB = Number(b.salePrice ?? b.offerPrice ?? b.price) || 0;
       const regularA = Number(a.originalPrice ?? a.regularPrice ?? a.price) || 0;
@@ -373,19 +389,35 @@ export const Shop = () => {
       const discountB = Number(b.discount) || (regularB > priceB && regularB > 0 ? ((regularB - priceB) / regularB) * 100 : 0);
       const popularityA = (Number(Boolean(a.isBestSeller)) * 2) + Number(Boolean(a.isFeatured));
       const popularityB = (Number(Boolean(b.isBestSeller)) * 2) + Number(Boolean(b.isFeatured));
+      const salesA = Number(a.salesCount ?? a.unitsSold ?? a.soldCount ?? a.orderCount ?? 0) || 0;
+      const salesB = Number(b.salesCount ?? b.unitsSold ?? b.soldCount ?? b.orderCount ?? 0) || 0;
 
       if (sortBy === 'PriceLow') return priceA - priceB;
       if (sortBy === 'PriceHigh') return priceB - priceA;
       if (sortBy === 'Discount') return discountB - discountA;
       if (sortBy === 'Name') return String(a.name || '').localeCompare(String(b.name || ''));
-      if (sortBy === 'Popularity') return popularityB - popularityA;
+      if (sortBy === 'Popularity') return salesB - salesA || popularityB - popularityA || entryA.index - entryB.index;
       if (sortBy === 'NewArrivals') {
-        const dateA = new Date(a.createdAt || a.date || 0).getTime() || 0;
-        const dateB = new Date(b.createdAt || b.date || 0).getTime() || 0;
+        const dateA = new Date(a.createdAt || a.created_at || a.addedAt || a.date || 0).getTime() || 0;
+        const dateB = new Date(b.createdAt || b.created_at || b.addedAt || b.date || 0).getTime() || 0;
         return dateB - dateA;
       }
-      return 0; // Relevancy keeps the catalog's default order.
-    });
+      if (sortBy === 'Relevancy' && searchTerm.trim()) {
+        const query = searchTerm.trim().toLowerCase();
+        const relevanceScore = (product) => {
+          const name = String(product.name || '').toLowerCase();
+          const category = String(product.category || '').toLowerCase();
+          const brand = String(product.brand || '').toLowerCase();
+          if (name === query) return 5;
+          if (name.startsWith(query)) return 4;
+          if (name.includes(query)) return 3;
+          if (brand.includes(query) || category.includes(query)) return 2;
+          return 1;
+        };
+        return relevanceScore(b) - relevanceScore(a) || entryA.index - entryB.index;
+      }
+      return entryA.index - entryB.index; // Keep catalog order when no relevance query is active.
+    }).map(({ product }) => product);
   }, [allProducts, searchTerm, selectedCategory, minPrice, maxPrice, selectedForm, selectedBrand, sortBy]);
 
   // Pagination

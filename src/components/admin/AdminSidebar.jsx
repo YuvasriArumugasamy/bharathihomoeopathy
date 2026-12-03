@@ -17,7 +17,8 @@ import {
   X, 
   LogOut,
   Globe,
-  Ruler
+  Ruler,
+  BookOpen
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import assets from '../../assets';
@@ -65,6 +66,7 @@ export const AdminSidebar = ({ isOpen, onClose }) => {
     {
       title: 'Portal & Settings',
       items: [
+        { name: 'Blog', path: '/admin/blog', icon: BookOpen },
         { name: 'Settings', path: '/admin/settings', icon: Settings },
         { name: 'Notifications', path: '/admin/notifications', icon: Bell }
       ]

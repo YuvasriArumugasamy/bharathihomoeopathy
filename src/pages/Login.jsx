@@ -102,6 +102,7 @@ export const Login = ({ initialTab = 'login' }) => {
     const res = await register({
       firstName: registerData.firstName.trim(),
       lastName: registerData.lastName.trim(),
+      name: `${registerData.firstName.trim()} ${registerData.lastName.trim()}`.trim(),
       email: registerData.email.trim(),
       phone: registerData.phone || '',
       password: registerData.password,
@@ -210,7 +211,7 @@ export const Login = ({ initialTab = 'login' }) => {
             <div className="flex justify-end">
               <button
                 type="button"
-                onClick={() => showToast('Password reset link will be sent to your registered email address.', 'info')}
+                onClick={() => showToast('Online password reset is not available yet. Please contact the clinic for help.', 'warning')}
                 className="text-sm text-red-500 hover:text-red-600 font-medium"
               >
                 Forget Password?

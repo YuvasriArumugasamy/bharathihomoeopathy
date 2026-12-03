@@ -11,7 +11,11 @@ const normalizeProductPayload = async (body) => {
     payload.price = Number(payload.regularPrice);
   }
   if (payload.offerPrice != null && payload.salePrice == null) {
-    payload.salePrice = Number(payload.offerPrice);
+    const numericOffer = Number(payload.offerPrice);
+    const numericPrice = Number(payload.price ?? payload.regularPrice ?? 0);
+    payload.salePrice = (numericOffer === 0 && numericPrice > 0) ? null : numericOffer;
+  } else if (payload.salePrice === 0 && Number(payload.price ?? 0) > 0) {
+    payload.salePrice = null;
   }
   // Admin's product editor owns one photo. Treat `image` as the source of
   // truth so a stale `images` array cannot restore a previously removed photo.
@@ -100,7 +104,26 @@ export const getProducts = async (req, res, next) => {
     }
 
     if (req.query.category) {
-      query.category = req.query.category;
+      if (mongoose.Types.ObjectId.isValid(req.query.category)) {
+        query.category = req.query.category;
+      } else {
+        const escapedCategory = String(req.query.category).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const matchedCategory = await Category.findOne({
+          isActive: true,
+          $or: [
+            { name: { $regex: new RegExp(`^${escapedCategory}$`, 'i') } },
+            { slug: String(req.query.category).trim().toLowerCase() }
+          ]
+        }).select('_id');
+        if (!matchedCategory) {
+          return res.status(200).json({
+            success: true,
+            data: [],
+            pagination: { page, limit, total: 0, totalPages: 1 }
+          });
+        }
+        query.category = matchedCategory._id;
+      }
     }
 
     if (req.query.minPrice != null || req.query.maxPrice != null) {
@@ -156,7 +179,14 @@ export const getFeaturedProducts = async (req, res, next) => {
       .populate('category', 'name slug')
       .limit(limit);
 
-    res.status(200).json({ success: true, data: products });
+    const enriched = products.map(p => {
+      const obj = p.toObject();
+      obj.effectivePrice = getEffectivePrice(obj);
+      obj.stockStatus = getStockStatus(obj.stock, obj.lowStockThreshold);
+      return obj;
+    });
+
+    res.status(200).json({ success: true, data: enriched });
   } catch (error) {
     next(error);
   }
@@ -169,7 +199,14 @@ export const getBestSellers = async (req, res, next) => {
       .populate('category', 'name slug')
       .limit(limit);
 
-    res.status(200).json({ success: true, data: products });
+    const enriched = products.map(p => {
+      const obj = p.toObject();
+      obj.effectivePrice = getEffectivePrice(obj);
+      obj.stockStatus = getStockStatus(obj.stock, obj.lowStockThreshold);
+      return obj;
+    });
+
+    res.status(200).json({ success: true, data: enriched });
   } catch (error) {
     next(error);
   }
@@ -240,7 +277,7 @@ export const getAdminProducts = async (req, res, next) => {
       const obj = p.toObject();
       obj.id = obj._id;
       obj.regularPrice = obj.price;
-      obj.offerPrice = obj.salePrice != null ? obj.salePrice : obj.price;
+      obj.offerPrice = getEffectivePrice(obj);
       obj.image = (obj.images && obj.images.length > 0) ? obj.images[0] : '';
       obj.category = (obj.category && obj.category.name) ? obj.category.name : (obj.category || 'General');
       obj.status = obj.isActive ? 'Active' : 'Inactive';

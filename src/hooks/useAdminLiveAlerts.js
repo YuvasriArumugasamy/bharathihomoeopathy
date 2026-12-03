@@ -16,6 +16,12 @@ const isOrderReadyForAdminAlert = (order) => {
   );
 };
 
+const getRecordId = (record, fields) => {
+  if (!record || typeof record !== 'object') return null;
+  const value = fields.map((field) => record[field]).find((candidate) => candidate != null && String(candidate).trim());
+  return value == null ? null : String(value);
+};
+
 /**
  * useAdminLiveAlerts
  * Real-time clinical background alert listener.
@@ -45,18 +51,20 @@ export function useAdminLiveAlerts() {
     // Helper to process incoming orders and alert on new ones
     const processOrders = (orders) => {
       if (!Array.isArray(orders) || orders.length === 0) return;
+      const validOrders = orders.filter((order) => order && typeof order === 'object');
 
       if (!initialLoadDoneRef.current) {
-        orders.filter(isOrderReadyForAdminAlert).forEach(o => {
-          const id = String(o._id || o.id || o.orderNumber || o.orderId);
-          knownOrderIdsRef.current.add(id);
+        validOrders.filter(isOrderReadyForAdminAlert).forEach((order) => {
+          const id = getRecordId(order, ['_id', 'id', 'orderNumber', 'orderId']);
+          if (id) knownOrderIdsRef.current.add(id);
         });
         return;
       }
 
-      for (const order of orders) {
+      for (const order of validOrders) {
         if (!isOrderReadyForAdminAlert(order)) continue;
-        const id = String(order._id || order.id || order.orderNumber || order.orderId);
+        const id = getRecordId(order, ['_id', 'id', 'orderNumber', 'orderId']);
+        if (!id) continue;
         if (!knownOrderIdsRef.current.has(id)) {
           knownOrderIdsRef.current.add(id);
 
@@ -94,17 +102,19 @@ export function useAdminLiveAlerts() {
     // Helper to process incoming appointments and alert on new ones
     const processAppointments = (apts) => {
       if (!Array.isArray(apts) || apts.length === 0) return;
+      const validAppointments = apts.filter((appointment) => appointment && typeof appointment === 'object');
 
       if (!initialLoadDoneRef.current) {
-        apts.forEach(a => {
-          const id = String(a._id || a.id || a.appointmentId);
-          knownAppointmentIdsRef.current.add(id);
+        validAppointments.forEach((appointment) => {
+          const id = getRecordId(appointment, ['_id', 'id', 'appointmentId']);
+          if (id) knownAppointmentIdsRef.current.add(id);
         });
         return;
       }
 
-      for (const apt of apts) {
-        const id = String(apt._id || apt.id || apt.appointmentId);
+      for (const apt of validAppointments) {
+        const id = getRecordId(apt, ['_id', 'id', 'appointmentId']);
+        if (!id) continue;
         if (!knownAppointmentIdsRef.current.has(id)) {
           knownAppointmentIdsRef.current.add(id);
 
@@ -145,11 +155,21 @@ export function useAdminLiveAlerts() {
 
     // 2. Listen to real-time Firebase Cloud Firestore updates (0 console errors)
     const unsubOrders = cloudSyncService.listenToCloudOrders((cloudOrders) => {
-      if (isMounted) processOrders(cloudOrders);
+      if (!isMounted) return;
+      try {
+        processOrders(cloudOrders);
+      } catch (error) {
+        console.error('Unable to process live order updates:', error);
+      }
     });
 
     const unsubAppointments = cloudSyncService.listenToCloudAppointments((cloudApts) => {
-      if (isMounted) processAppointments(cloudApts);
+      if (!isMounted) return;
+      try {
+        processAppointments(cloudApts);
+      } catch (error) {
+        console.error('Unable to process live appointment updates:', error);
+      }
     });
 
     // 3. Initial load completed

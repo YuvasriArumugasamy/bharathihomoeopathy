@@ -1,4 +1,4 @@
-import { getStoredProducts, resolveProductImage } from '../utils/productStorage';
+import { resolveProductImage } from '../utils/productStorage';
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useParams, Link, useNavigate } from 'react-router-dom';
@@ -39,6 +39,7 @@ export const ProductDetails = () => {
   const { format: formatPrice } = useCurrency();
 
   const [product, setProduct] = useState(null);
+  const [catalogProducts, setCatalogProducts] = useState([]);
   const [selectedImage, setSelectedImage] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -63,8 +64,12 @@ export const ProductDetails = () => {
       setLoading(true);
       setError(null);
       try {
-        const data = await productService.getProductById(id);
+        const [data, allItems] = await Promise.all([
+          productService.getProductById(id),
+          productService.getAllProducts().catch(() => [])
+        ]);
         setProduct(data);
+        setCatalogProducts(Array.isArray(allItems) ? allItems : []);
         setSelectedImage(data.image || (data.images && data.images[0]) || '');
         document.title = `${data.name} | Dr. Bharathi’s Homeo Care`;
       } catch (err) {
@@ -143,7 +148,9 @@ export const ProductDetails = () => {
     }
   };
 
-  const relatedProducts = getStoredProducts().filter(p => p.id !== product.id && p.category === productCategory).slice(0, 4);
+  const relatedProducts = catalogProducts
+    .filter(p => String(p.id || p._id) !== String(productId) && p.category === productCategory)
+    .slice(0, 4);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-10 w-full overflow-x-hidden">

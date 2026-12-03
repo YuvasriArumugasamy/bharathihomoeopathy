@@ -3,6 +3,30 @@ import { api } from '../utils/api';
 
 const BLOGS_STORAGE_KEY = 'admin_blogs_store';
 
+const normalizeBlog = (blog) => ({
+  ...blog,
+  id: blog?.id || blog?._id,
+  shortDescription: blog?.shortDescription ?? blog?.excerpt ?? '',
+  featuredImage: blog?.featuredImage ?? blog?.coverImage ?? '',
+  author: typeof blog?.author === 'string' ? blog.author : blog?.author?.name || ''
+});
+
+const toApiBlog = (blog) => {
+  const payload = {
+    ...blog,
+    excerpt: blog.shortDescription ?? blog.excerpt ?? '',
+    coverImage: blog.featuredImage ?? blog.coverImage ?? '',
+    author: typeof blog.author === 'string'
+      ? { name: blog.author, role: 'Clinic Editorial Team' }
+      : blog.author
+  };
+  delete payload.id;
+  delete payload._id;
+  delete payload.shortDescription;
+  delete payload.featuredImage;
+  return payload;
+};
+
 export const getStoredBlogs = () => {
   try {
     const raw = localStorage.getItem(BLOGS_STORAGE_KEY);
@@ -33,9 +57,10 @@ export const blogService = {
   getAdminBlogs: async () => {
     try {
       const res = await api.get('/blogs');
-      if (res && res.data && Array.isArray(res.data) && res.data.length > 0) {
-        saveStoredBlogs(res.data);
-        return res.data;
+      if (res && Array.isArray(res.data)) {
+        const blogs = res.data.map(normalizeBlog);
+        saveStoredBlogs(blogs);
+        return blogs;
       }
     } catch {
       // Fallback to local storage
@@ -57,41 +82,24 @@ export const blogService = {
       publishDate: blogData.publishDate || new Date().toISOString().slice(0, 10),
       createdAt: new Date().toISOString()
     };
-    const current = getStoredBlogs();
-    const updated = [newBlog, ...current];
-    saveStoredBlogs(updated);
-
-    try {
-      await api.post('/blogs', newBlog);
-    } catch {
-      // Local storage already updated
-    }
-    return newBlog;
+    const res = await api.post('/blogs', toApiBlog(newBlog));
+    if (!res?.data?._id) throw new Error(res?.message || 'Article could not be saved. Please try again.');
+    const savedBlog = normalizeBlog(res.data);
+    saveStoredBlogs([savedBlog, ...getStoredBlogs()]);
+    return savedBlog;
   },
 
   updateBlog: async (id, updatedData) => {
-    const current = getStoredBlogs();
-    const updated = current.map(b => b.id === id ? { ...b, ...updatedData, updatedAt: new Date().toISOString() } : b);
-    saveStoredBlogs(updated);
-
-    try {
-      await api.put(`/blogs/${id}`, updatedData);
-    } catch {
-      // Local storage fallback
-    }
-    return { success: true };
+    const res = await api.put(`/blogs/${id}`, toApiBlog(updatedData));
+    if (!res?.data) throw new Error(res?.message || 'Article could not be updated. Please try again.');
+    const savedBlog = normalizeBlog(res.data);
+    saveStoredBlogs(getStoredBlogs().map(blog => blog.id === id ? savedBlog : blog));
+    return savedBlog;
   },
 
   deleteBlog: async (id) => {
-    const current = getStoredBlogs();
-    const updated = current.filter(b => b.id !== id);
-    saveStoredBlogs(updated);
-
-    try {
-      await api.delete(`/blogs/${id}`);
-    } catch {
-      // Local storage fallback
-    }
+    await api.delete(`/blogs/${id}`);
+    saveStoredBlogs(getStoredBlogs().filter(blog => blog.id !== id));
     return { success: true };
   }
 };

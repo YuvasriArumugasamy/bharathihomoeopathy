@@ -176,48 +176,45 @@ export const orderService = {
       shippingAddress: payload.shippingAddress || {}
     };
 
-    // Save directly to store & trigger real-time update
-    const currentOrders = getStoredOrders();
-    saveStoredOrders([newOrder, ...currentOrders]);
-
-    // Push order in real-time to Firebase Firestore Cloud (Accessible from any device)
-    import('./cloudSyncService')
-      .then(({ cloudSyncService }) => cloudSyncService.syncOrderToCloud(newOrder))
-      .catch(cErr => console.warn("Cloud sync error:", cErr.message));
-
-    // Automatically sync patient directory
-    try {
-      customerService.syncCustomer({
-        name: newOrder.customer.name,
-        email: newOrder.customer.email,
-        phone: newOrder.customer.phone,
-        city: newOrder.shippingAddress?.city,
-        state: newOrder.shippingAddress?.state
-      }, newOrder.total);
-    } catch (custErr) {
-      console.warn("Could not sync customer on order:", custErr);
+    // The API is the source of truth for checkout. Do not create a local-only
+    // order and tell the customer it was placed if the server rejected it.
+    const res = await api.post('/orders', payload);
+    if (!res?.data?._id) {
+      throw new Error(res?.message || 'The order could not be saved. Please try again.');
     }
 
+    const savedOrder = {
+      ...newOrder,
+      ...res.data,
+      id: res.data._id,
+      orderId: res.data.orderNumber || newOrder.orderId,
+      orderNumber: res.data.orderNumber || newOrder.orderNumber,
+      total: Number(res.data.totalAmount ?? res.data.total ?? newOrder.total),
+      paymentStatus: res.data.paymentStatus || newOrder.paymentStatus,
+      orderStatus: res.data.orderStatus || newOrder.orderStatus
+    };
+    saveStoredOrders([savedOrder, ...getStoredOrders()]);
+
+    import('./cloudSyncService')
+      .then(({ cloudSyncService }) => cloudSyncService.syncOrderToCloud(savedOrder))
+      .catch(cErr => console.warn("Cloud sync error:", cErr.message));
+
     try {
-      const res = await api.post('/orders', payload);
-      if (res && res.data) {
-        newOrder._id = res.data._id;
-        if (res.data.orderNumber) {
-          newOrder.orderNumber = res.data.orderNumber;
-          newOrder.orderId = res.data.orderNumber;
-        }
-        // Update stored orders with official remote order
-        const refreshed = getStoredOrders().map(o => o.id === newOrder.id ? { ...o, ...newOrder } : o);
-        saveStoredOrders(refreshed);
-      }
-    } catch (err) {
-      console.warn("Order saved locally (backend offline):", err.message);
+      customerService.syncCustomer({
+        name: savedOrder.customer?.name || newOrder.customer.name,
+        email: savedOrder.guestEmail || newOrder.customer.email,
+        phone: savedOrder.guestPhone || newOrder.customer.phone,
+        city: savedOrder.shippingAddress?.city,
+        state: savedOrder.shippingAddress?.state
+      }, savedOrder.total);
+    } catch (custErr) {
+      console.warn("Could not sync customer on order:", custErr);
     }
 
     return {
       success: true,
       message: "Order placed successfully!",
-      data: newOrder
+      data: savedOrder
     };
   },
 

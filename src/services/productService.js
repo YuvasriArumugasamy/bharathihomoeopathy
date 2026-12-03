@@ -6,9 +6,76 @@ import { getStoredCategories } from './categoryService';
 const PRODUCTS_STORAGE_KEY = 'admin_products_store';
 const LEGACY_PRODUCTS_STORAGE_KEY = 'drBharathiProductsCatalog';
 const ADMIN_PRODUCTS_CACHE_TTL_MS = 60_000;
+const PUBLIC_CATALOG_CACHE_TTL_MS = 15_000;
 let cachedAdminProducts = null;
 let cachedAdminProductsAt = 0;
 let adminProductsRequest = null;
+let cachedPublicCatalog = null;
+let cachedPublicCatalogAt = 0;
+let publicCatalogRequest = null;
+
+const resolveOfferPrice = (regularPrice, rawOffer) => {
+  const parsed = rawOffer != null ? Number(rawOffer) : regularPrice;
+  return (parsed === 0 && regularPrice > 0) ? regularPrice : parsed;
+};
+
+const normalizePublicProduct = (product) => {
+  const regularPrice = Number(product.price ?? product.regularPrice ?? 0);
+  const offerPrice = resolveOfferPrice(regularPrice, product.effectivePrice ?? product.salePrice ?? product.offerPrice);
+  const images = Array.isArray(product.images)
+    ? product.images.filter(image => typeof image === 'string' && image.trim())
+    : [];
+  const image = product.image || images[0] || '';
+  return {
+    ...product,
+    id: String(product._id || product.id),
+    category: typeof product.category === 'object'
+      ? (product.category?.name || '')
+      : (product.category || ''),
+    images: images.length > 0 ? images : (image ? [image] : []),
+    image,
+    regularPrice,
+    originalPrice: regularPrice,
+    offerPrice,
+    salePrice: offerPrice,
+    price: offerPrice,
+    status: product.isActive === false ? 'Inactive' : (product.status || 'Active'),
+    stock: Number(product.stock ?? 0),
+    ingredients: Array.isArray(product.ingredients) ? product.ingredients : []
+  };
+};
+
+const syncPublicCatalogStorage = (liveProducts) => {
+  try {
+    const compactLive = liveProducts.map(product => ({
+      ...product,
+      image: typeof product.image === 'string' && product.image.startsWith('data:') ? '' : product.image,
+      images: Array.isArray(product.images)
+        ? product.images.filter(image => typeof image === 'string' && !image.startsWith('data:'))
+        : product.images
+    }));
+    localStorage.setItem(LEGACY_PRODUCTS_STORAGE_KEY, JSON.stringify(compactLive));
+
+    const rawAdmin = localStorage.getItem(PRODUCTS_STORAGE_KEY);
+    if (rawAdmin !== null) {
+      const parsedAdmin = JSON.parse(rawAdmin);
+      if (Array.isArray(parsedAdmin)) {
+        // Remove stale Active/ghost entries that no longer exist in MongoDB, while keeping Draft/Inactive rows.
+        const nonPublicRows = parsedAdmin.filter(p => p && (p.status === 'Draft' || p.status === 'Inactive' || p.isActive === false));
+        const liveIds = new Set(compactLive.map(p => String(p.id || p._id || '')));
+        const merged = [
+          ...compactLive,
+          ...nonPublicRows.filter(p => !liveIds.has(String(p.id || p._id || '')))
+        ];
+        localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(merged));
+      }
+    } else {
+      localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(compactLive));
+    }
+  } catch {
+    // Ignore storage quota errors on compact cache sync
+  }
+};
 
 const getStoredProducts = () => {
   try {
@@ -31,6 +98,8 @@ const getStoredProducts = () => {
 const saveStoredProducts = (products) => {
   cachedAdminProducts = products;
   cachedAdminProductsAt = Date.now();
+  cachedPublicCatalog = null;
+  cachedPublicCatalogAt = 0;
   const compactProducts = products.map(product => ({
     ...product,
     image: typeof product.image === 'string' && product.image.startsWith('data:') ? '' : product.image,
@@ -132,26 +201,7 @@ export const productService = {
         // response with potentially stale browser-local products.
         const cleaned = res.data
           .filter(product => !isLegacyTestProduct(product))
-          .map(product => {
-            const regularPrice = Number(product.price ?? product.regularPrice ?? 0);
-            const offerPrice = Number(product.effectivePrice ?? product.salePrice ?? product.offerPrice ?? regularPrice);
-            const image = product.image || product.images?.[0] || '';
-            return {
-              ...product,
-              id: String(product._id || product.id),
-              category: typeof product.category === 'object'
-                ? (product.category?.name || '')
-                : (product.category || ''),
-              image,
-              regularPrice,
-              originalPrice: regularPrice,
-              offerPrice,
-              salePrice: offerPrice,
-              price: offerPrice,
-              status: product.isActive === false ? 'Inactive' : 'Active',
-              stock: Number(product.stock ?? 0)
-            };
-          });
+          .map(normalizePublicProduct);
         return { ...res, data: cleaned };
       }
     } catch (err) {
@@ -211,27 +261,71 @@ export const productService = {
     };
   },
 
+  getAllProducts: async ({ force = false } = {}) => {
+    if (!force && cachedPublicCatalog && Date.now() - cachedPublicCatalogAt < PUBLIC_CATALOG_CACHE_TTL_MS) {
+      return cachedPublicCatalog;
+    }
+
+    if (!force && publicCatalogRequest) {
+      return publicCatalogRequest;
+    }
+
+    const requestPromise = (async () => {
+      try {
+        const firstRes = await api.get('/products?page=1&limit=50');
+        if (firstRes?.success && Array.isArray(firstRes.data)) {
+          const allItems = [...firstRes.data];
+          const totalPages = Number(firstRes?.pagination?.totalPages) || 1;
+          if (totalPages > 1) {
+            const remaining = await Promise.all(
+              Array.from({ length: totalPages - 1 }, (_, idx) =>
+                api.get(`/products?page=${idx + 2}&limit=50`)
+              )
+            );
+            remaining.forEach(pageRes => {
+              if (pageRes?.success && Array.isArray(pageRes.data)) {
+                allItems.push(...pageRes.data);
+              }
+            });
+          }
+
+          const normalized = allItems
+            .filter(product => !isLegacyTestProduct(product))
+            .map(normalizePublicProduct);
+          const byId = new Map(normalized.map(product => [String(product.id || product._id), product]));
+          const deduped = [...byId.values()];
+
+          cachedPublicCatalog = deduped;
+          cachedPublicCatalogAt = Date.now();
+          syncPublicCatalogStorage(deduped);
+          return deduped;
+        }
+      } catch (err) {
+        // Fallback only when backend API is unreachable
+      }
+
+      return getStoredProducts()
+        .filter(p => p && p.status !== 'Draft' && p.status !== 'Inactive' && p.isActive !== false)
+        .map(normalizePublicProduct);
+    })();
+
+    publicCatalogRequest = requestPromise;
+    try {
+      return await requestPromise;
+    } finally {
+      if (publicCatalogRequest === requestPromise) {
+        publicCatalogRequest = null;
+      }
+    }
+  },
+
   getProductById: async (id) => {
     try {
       const res = await api.get(`/products/${id}`);
       if (res?.success && res.data) {
-        const product = res.data;
-        const regularPrice = Number(product.price ?? product.regularPrice ?? 0);
-        const offerPrice = Number(product.effectivePrice ?? product.salePrice ?? product.offerPrice ?? regularPrice);
-        const images = Array.isArray(product.images) ? product.images.filter(image => typeof image === 'string') : [];
         return {
-          ...product,
-          id: String(product._id || product.id || id),
-          category: typeof product.category === 'object' ? (product.category?.name || '') : (product.category || ''),
-          images,
-          image: product.image || images[0] || '',
-          regularPrice,
-          originalPrice: regularPrice,
-          offerPrice,
-          salePrice: offerPrice,
-          price: offerPrice,
-          stock: Number(product.stock ?? 0),
-          ingredients: Array.isArray(product.ingredients) ? product.ingredients : []
+          ...normalizePublicProduct(res.data),
+          id: String(res.data._id || res.data.id || id)
         };
       }
     } catch {
@@ -258,7 +352,9 @@ export const productService = {
   getFeaturedProducts: async (limit = 8) => {
     try {
       const res = await api.get(`/products/featured?limit=${limit}`);
-      if (res && res.data && res.data.length > 0) return res.data;
+      if (res?.success && Array.isArray(res.data)) {
+        return res.data.filter(product => !isLegacyTestProduct(product)).map(normalizePublicProduct);
+      }
     } catch {
       // Fallback
     }
@@ -278,7 +374,9 @@ export const productService = {
   getBestSellers: async (limit = 8) => {
     try {
       const res = await api.get(`/products/bestsellers?limit=${limit}`);
-      if (res && res.data && res.data.length > 0) return res.data;
+      if (res?.success && Array.isArray(res.data)) {
+        return res.data.filter(product => !isLegacyTestProduct(product)).map(normalizePublicProduct);
+      }
     } catch {
       // Fallback
     }
@@ -314,10 +412,20 @@ export const productService = {
         try {
           const res = await api.get('/products/admin/all?limit=1000');
           if (res && Array.isArray(res.data)) {
-            const cleaned = res.data.filter(product => !isLegacyTestProduct(product));
-            const result = cleaned.length > 0 || localProducts.length === 0 ? cleaned : localProducts;
-            saveStoredProducts(result);
-            return result;
+            const cleaned = res.data
+              .filter(product => !isLegacyTestProduct(product))
+              .map(product => {
+                const regularPrice = Number(product.price ?? product.regularPrice ?? 0);
+                const offerPrice = resolveOfferPrice(regularPrice, product.salePrice ?? product.offerPrice);
+                return {
+                  ...product,
+                  id: String(product._id || product.id),
+                  regularPrice,
+                  offerPrice
+                };
+              });
+            saveStoredProducts(cleaned);
+            return cleaned;
           }
         } catch {
           // Backend offline or sleeping, use the persistent local store.
@@ -350,7 +458,10 @@ export const productService = {
       id: String(res.data._id),
       category: productData.category,
       regularPrice: Number(res.data.price ?? productData.regularPrice),
-      offerPrice: Number(res.data.salePrice ?? productData.offerPrice ?? productData.regularPrice),
+      offerPrice: resolveOfferPrice(
+        Number(res.data.price ?? productData.regularPrice),
+        res.data.salePrice ?? productData.offerPrice
+      ),
       stock: Number(res.data.stock ?? productData.stock),
       status: res.data.isActive === false ? 'Inactive' : 'Active',
       createdAt: res.data.createdAt || productData.createdAt || new Date().toISOString().slice(0, 10)
@@ -383,7 +494,10 @@ export const productService = {
       _id: String(res.data._id),
       category: productData.category,
       regularPrice: Number(res.data.price ?? productData.regularPrice),
-      offerPrice: Number(res.data.salePrice ?? productData.offerPrice ?? productData.regularPrice),
+      offerPrice: resolveOfferPrice(
+        Number(res.data.price ?? productData.regularPrice),
+        res.data.salePrice ?? productData.offerPrice
+      ),
       status: res.data.isActive === false ? 'Inactive' : 'Active'
     };
     saveStoredProducts(current.map(p =>
@@ -414,7 +528,10 @@ export const productService = {
       _id: String(response.data._id),
       category: savedProduct?.category || response.data.category,
       regularPrice: Number(response.data.price ?? savedProduct?.regularPrice ?? 0),
-      offerPrice: Number(response.data.salePrice ?? savedProduct?.offerPrice ?? response.data.price ?? 0),
+      offerPrice: resolveOfferPrice(
+        Number(response.data.price ?? savedProduct?.regularPrice ?? 0),
+        response.data.salePrice ?? savedProduct?.offerPrice
+      ),
       status: response.data.isActive === false ? 'Inactive' : 'Active'
     };
     const updatedProducts = products.some(product => String(product.id || product._id) === String(id))

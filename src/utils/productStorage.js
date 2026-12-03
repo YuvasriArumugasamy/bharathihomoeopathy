@@ -92,10 +92,12 @@ export const getStoredProducts = () => {
       const parsed = JSON.parse(adminRaw);
       if (Array.isArray(parsed)) {
         return parsed
-          .filter(p => p.status !== 'Draft')
+          .filter(p => p && p.status !== 'Draft' && p.status !== 'Inactive' && p.isActive !== false)
           .map(p => {
             const regularPrice = Number(p.regularPrice ?? p.originalPrice ?? p.price ?? 0);
-            const offerPrice = Number(p.offerPrice ?? p.salePrice ?? p.price ?? regularPrice);
+            const rawOffer = p.offerPrice ?? p.salePrice ?? p.price;
+            const parsedOffer = rawOffer != null ? Number(rawOffer) : regularPrice;
+            const offerPrice = (parsedOffer === 0 && regularPrice > 0) ? regularPrice : parsedOffer;
             const hasDiscount = regularPrice > offerPrice;
             const discount = hasDiscount && regularPrice > 0
               ? Math.round(((regularPrice - offerPrice) / regularPrice) * 100)

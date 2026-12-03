@@ -12,22 +12,40 @@ import {
   Sparkles,
   ChevronDown
 } from 'lucide-react';
-import { getStoredProducts } from '../utils/productStorage';
+import { productService } from '../services/productService';
 import { ProductCard } from '../components/shop/ProductCard';
 import { SectionHeader } from '../components/common/SectionHeader';
 import { ScrollReveal } from '../components/common/ScrollReveal';
 import { assets } from '../assets';
 
 export const BestSellers = () => {
-  const [products, setProducts] = useState(() => getStoredProducts());
+  const [products, setProducts] = useState([]);
 
   useEffect(() => {
-    const handleSync = () => setProducts(getStoredProducts());
+    let cancelled = false;
+    const loadProducts = async (force = false) => {
+      try {
+        const catalog = await productService.getAllProducts({ force });
+        if (!cancelled) setProducts(Array.isArray(catalog) ? catalog : []);
+      } catch {
+        // Keep current state on transient error
+      }
+    };
+    loadProducts();
+    const handleSync = () => loadProducts(true);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') loadProducts(true);
+    };
     window.addEventListener('drBharathiProductsUpdated', handleSync);
     window.addEventListener('storage', handleSync);
+    window.addEventListener('focus', handleSync);
+    document.addEventListener('visibilitychange', handleVisibility);
     return () => {
+      cancelled = true;
       window.removeEventListener('drBharathiProductsUpdated', handleSync);
       window.removeEventListener('storage', handleSync);
+      window.removeEventListener('focus', handleSync);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, []);
 

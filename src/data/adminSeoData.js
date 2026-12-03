@@ -2,9 +2,9 @@ export const SEO_PAGE_LIST_KEY = 'dr_bharathi_page_seo_list';
 export const SEO_GLOBAL_KEY = 'dr_bharathi_global_seo';
 
 export const initialGlobalSeo = {
-  metaTitle: "Best Homeopathy Clinic in Trichy | Dr. Bharathi’s Homeo Care",
-  metaDescription: "Dr. Bharathi’s Homeo Care is the best homeopathy clinic in Trichy, Tamil Nadu. Providing trusted classical homeopathy consultations, pure medicines & online care.",
-  keywords: "best homeopathy clinic in trichy, homeopathy doctor near me, online homeopathy doctor consultation, buy homeopathic medicines online india, dr bharathi homeo care, homeopathy treatment for hair fall, homeopathy for skin allergy, homeopathy for pcos, classical homeopathy tamil nadu, mother tinctures online",
+  metaTitle: "Homeopathy Clinic in Tirunelveli | Dr. Bharathi’s Homeo Care",
+  metaDescription: "Visit Dr. Bharathi’s Homeo Care in Melapalayam, Tirunelveli for homeopathic consultations, clinic appointments and medicine delivery across India.",
+  keywords: "homeopathy clinic in tirunelveli, homeopathy doctor in tirunelveli, melapalayam homeopathy clinic, online homeopathy consultation, buy homeopathic medicines online india, dr bharathi homeo care, homeopathy treatment guides, mother tinctures online",
   canonicalUrl: "https://drbharathihomeo.com",
   robotsIndex: true,
   robotsFollow: true,
@@ -12,9 +12,9 @@ export const initialGlobalSeo = {
   sitemapUrl: "https://drbharathihomeo.com/sitemap.xml",
   robotsTxtContent: `User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /checkout/\nDisallow: /my-account/\nSitemap: https://drbharathihomeo.com/sitemap.xml`,
   socialShare: {
-    ogTitle: "Dr. Bharathi’s Homeo Care | Best Homeopathy Clinic & Online Doctor",
-    ogDescription: "Ranked #1 Homeopathy Care: Personalised treatment for chronic illness, pure natural remedies, video consultations & doorstep medicine dispatch.",
-    ogImage: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1200&q=80",
+    ogTitle: "Dr. Bharathi’s Homeo Care | Tirunelveli Clinic & Online Consultation",
+    ogDescription: "Homeopathic consultations at Melapalayam, Tirunelveli, with appointment booking and medicine delivery across India.",
+    ogImage: "https://drbharathihomeo.com/logo.png",
     twitterCard: "summary_large_image"
   }
 };
@@ -24,9 +24,9 @@ export const initialPageSeoList = [
     id: "page-1",
     pageName: "Home",
     route: "/",
-    metaTitle: "Best Homeopathy Clinic in Trichy | Dr. Bharathi’s Homeo Care",
-    metaDescription: "Looking for the best homeopathy clinic in Trichy? Dr. Bharathi provides proven natural treatments for chronic illness, skin allergy, hair fall & family wellness.",
-    focusKeyword: "best homeopathy clinic in trichy",
+    metaTitle: "Homeopathy Clinic in Tirunelveli | Dr. Bharathi’s Homeo Care",
+    metaDescription: "Visit Dr. Bharathi’s Homeo Care in Melapalayam, Tirunelveli for homeopathic consultations, clinic appointments and medicine delivery across India.",
+    focusKeyword: "homeopathy clinic in tirunelveli",
     score: 100,
     status: "Excellent"
   },
@@ -35,7 +35,7 @@ export const initialPageSeoList = [
     pageName: "About Us",
     route: "/about",
     metaTitle: "Dr Bharathi Homeopathic Doctor | Leading Clinic in Tamil Nadu",
-    metaDescription: "Meet Dr Bharathi homeopathic doctor with 15+ years experience providing safe, individualised, side-effect-free classical natural healing for lasting wellness.",
+    metaDescription: "Meet Dr. Bharathi and learn about the clinic’s classical homeopathy consultations in Melapalayam, Tirunelveli.",
     focusKeyword: "Dr Bharathi homeopathic doctor",
     score: 100,
     status: "Excellent"
@@ -75,8 +75,8 @@ export const initialPageSeoList = [
     pageName: "Contact Us",
     route: "/contact",
     metaTitle: "Homeopathy Clinic Near Me | Dr. Bharathi Timings & Location",
-    metaDescription: "Find the trusted homeopathy clinic near me in Trichy. Get clinic directions, contact number, doctor consultation hours, and instant appointment booking.",
-    focusKeyword: "homeopathy clinic near me",
+    metaDescription: "Find Dr. Bharathi’s Homeo Care in Melapalayam, Tirunelveli. View the clinic address, contact details and appointment options.",
+    focusKeyword: "homeopathy clinic in tirunelveli",
     score: 100,
     status: "Excellent"
   }

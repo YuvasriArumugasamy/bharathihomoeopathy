@@ -10,6 +10,9 @@ const isCurrentPathAdmin = () => {
   return window.location.pathname.toLowerCase().startsWith('/admin');
 };
 
+const isLocalDevelopment = () => import.meta.env.DEV && typeof window !== 'undefined' &&
+  ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
 export const AuthProvider = ({ children }) => {
   const [patientUser, setPatientUser] = useState(() => authStorage.getPatientUser());
   const [adminUser, setAdminUser] = useState(() => authStorage.getAdminUser());
@@ -27,6 +30,16 @@ export const AuthProvider = ({ children }) => {
   };
 
   useEffect(() => {
+    // Remove legacy fake sessions created by older production builds. They are
+    // not server-issued credentials and must not keep customers signed in.
+    if (!isLocalDevelopment()) {
+      const token = authStorage.getPatientToken();
+      if (token?.startsWith('patient_token_') || token?.startsWith('patient_jwt_google_')) {
+        authStorage.clearPatientAuth();
+        setPatientUser(null);
+      }
+    }
+
     const syncAuth = () => {
       setPatientUser(authStorage.getPatientUser());
       setAdminUser(authStorage.getAdminUser());
@@ -78,6 +91,26 @@ export const AuthProvider = ({ children }) => {
       } catch (backendErr) {
         adminBackendError = backendErr;
         console.warn("Backend login unavailable:", backendErr.message);
+
+        // Local demo sessions are only useful while developing. Never report a
+        // production login as successful when the server could not authenticate it.
+        if (!isTryingAdmin && isLocalDevelopment() && !backendErr.status) {
+          const formattedName = email
+            ? email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
+            : 'Patient';
+          const patientAccount = {
+            _id: 'usr-' + Date.now(),
+            name: formattedName,
+            email,
+            role: 'customer',
+            phone: ''
+          };
+          authStorage.setPatientToken('patient_token_' + Date.now());
+          authStorage.setPatientUser(patientAccount);
+          setPatientUser(patientAccount);
+          setLoading(false);
+          return { success: true, user: patientAccount };
+        }
       }
 
       // Admin mutations require a server-verified JWT. Do not create a local
@@ -92,25 +125,11 @@ export const AuthProvider = ({ children }) => {
         };
       }
 
-      // Demo/local session fallback
-      // Patient / Customer Session
-      const formattedName = email
-        ? email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
-        : 'Patient';
-
-      const patientAccount = {
-        _id: 'usr-' + Date.now(),
-        name: formattedName,
-        email: email,
-        role: 'customer',
-        phone: '+91 90258 54711'
-      };
-
-      authStorage.setPatientToken('patient_token_' + Date.now());
-      authStorage.setPatientUser(patientAccount);
-      setPatientUser(patientAccount);
       setLoading(false);
-      return { success: true, user: patientAccount };
+      return {
+        success: false,
+        message: adminBackendError?.message || 'Unable to sign in. Please check your details and try again.'
+      };
     } catch (err) {
       setLoading(false);
       return { success: false, message: err.message || 'Login failed' };
@@ -121,7 +140,10 @@ export const AuthProvider = ({ children }) => {
     setLoading(true);
     try {
       try {
-        const res = await api.post('/auth/register', userData);
+        const res = await api.post('/auth/register', {
+          ...userData,
+          name: userData.name || `${userData.firstName || ''} ${userData.lastName || ''}`.trim()
+        });
         const regUser = res?.data?.data?.user || res?.data?.user;
         const regToken = res?.data?.data?.token || res?.data?.token;
         if (regUser && regToken) {
@@ -136,8 +158,15 @@ export const AuthProvider = ({ children }) => {
           setLoading(false);
           return { success: true, user: regUser };
         }
+        setLoading(false);
+        return { success: false, message: 'Registration could not be completed. Please try again.' };
       } catch (backendErr) {
         console.warn("Backend register unavailable, proceeding with local registration:", backendErr.message);
+
+        if (!isLocalDevelopment() || backendErr.status) {
+          setLoading(false);
+          return { success: false, message: backendErr.message || 'Registration failed. Please try again.' };
+        }
       }
 
       const registeredPatient = {
@@ -178,41 +207,12 @@ export const AuthProvider = ({ children }) => {
   const googleLogin = async (credential) => {
     setLoading(true);
     try {
-      // Decode real user info from Google JWT credential token
-      let realGoogleUser = null;
-      try {
-        if (credential) {
-          const base64Url = credential.split('.')[1];
-          const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-          const jsonPayload = decodeURIComponent(
-            atob(base64)
-              .split('')
-              .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-              .join('')
-          );
-          const payload = JSON.parse(jsonPayload);
-          if (payload && payload.email) {
-            realGoogleUser = {
-              _id: 'usr-google-' + (payload.sub || Date.now()),
-              name: payload.name || payload.given_name || payload.email.split('@')[0],
-              email: payload.email,
-              picture: payload.picture || '',
-              role: 'customer',
-              phone: '',
-              authProvider: 'google'
-            };
-          }
-        }
-      } catch (decodeErr) {
-        console.warn("Could not decode Google token client-side:", decodeErr.message);
-      }
-
       try {
         const res = await api.post('/auth/google-login', { credential });
         const userObj = res?.data?.data?.user || res?.data?.user;
         const tokenObj = res?.data?.data?.token || res?.data?.token;
 
-        if (userObj) {
+        if (userObj && tokenObj) {
           authStorage.setPatientToken(tokenObj);
           authStorage.setPatientUser(userObj);
           setPatientUser(userObj);
@@ -220,15 +220,9 @@ export const AuthProvider = ({ children }) => {
           return { success: true, user: userObj };
         }
       } catch (backendErr) {
-        console.warn("Backend Google login response fallback:", backendErr.message);
-      }
-
-      if (realGoogleUser) {
-        authStorage.setPatientToken('patient_jwt_google_' + Date.now());
-        authStorage.setPatientUser(realGoogleUser);
-        setPatientUser(realGoogleUser);
+        console.warn("Backend Google login failed:", backendErr.message);
         setLoading(false);
-        return { success: true, user: realGoogleUser };
+        return { success: false, message: backendErr.message || 'Google sign-in could not be verified. Please try again.' };
       }
 
       setLoading(false);

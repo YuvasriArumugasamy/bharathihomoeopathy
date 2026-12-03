@@ -233,9 +233,19 @@ export const AdminProducts = () => {
       setCategoriesList(['All']);
     };
     loadCategories();
+    let cancelled = false;
+    categoryService.getAdminCategories()
+      .then((cats) => {
+        if (!cancelled && Array.isArray(cats)) {
+          const names = filterLegacySeedCategories(cats).map(c => c.name).filter(Boolean);
+          setCategoriesList(['All', ...new Set(names)]);
+        }
+      })
+      .catch(() => {});
     window.addEventListener('drBharathiCategoriesUpdated', loadCategories);
     window.addEventListener('storage', loadCategories);
     return () => {
+      cancelled = true;
       window.removeEventListener('drBharathiCategoriesUpdated', loadCategories);
       window.removeEventListener('storage', loadCategories);
     };
@@ -364,10 +374,17 @@ export const AdminProducts = () => {
 
     try {
       const formValues = { ...formData };
+      const regularPrice = Number(formValues.regularPrice) || 0;
+      const rawOfferPrice = Number(formValues.offerPrice) || 0;
+      const offerPrice = (rawOfferPrice === 0 && regularPrice > 0) ? regularPrice : rawOfferPrice;
       // The editor manages one product photo. Keep the API's gallery in sync
       // so an old second image cannot reappear on the product details page.
       const productData = {
         ...formValues,
+        regularPrice,
+        offerPrice,
+        price: regularPrice,
+        salePrice: offerPrice < regularPrice ? offerPrice : null,
         images: formValues.image ? [formValues.image] : [],
       };
       if (editingProduct) {
@@ -397,17 +414,22 @@ export const AdminProducts = () => {
   };
 
   const handleDuplicate = async (product) => {
-    const duplicated = {
-      ...product,
-      id: 'prod-' + Date.now(),
-      name: `${product.name} (Copy)`,
-      sku: `${product.sku}-COPY`,
-      slug: slugify(`${product.name}-copy`),
-      createdAt: new Date().toISOString().slice(0, 10)
-    };
-    await productService.createAdminProduct(duplicated);
-    setProducts(prev => [duplicated, ...prev]);
-    showToast('Product duplicated and saved as draft!', 'info');
+    try {
+      const { _id, ...rest } = product;
+      const duplicated = {
+        ...rest,
+        id: 'prod-' + Date.now(),
+        name: `${product.name} (Copy)`,
+        sku: `${product.sku}-COPY`,
+        slug: slugify(`${product.name}-copy-${Date.now().toString().slice(-4)}`),
+        createdAt: new Date().toISOString().slice(0, 10)
+      };
+      const saved = await productService.createAdminProduct(duplicated);
+      setProducts(prev => [saved.data, ...prev]);
+      showToast('Product duplicated and saved!', 'info');
+    } catch (err) {
+      showToast(`Failed to duplicate product: ${err.message}`, 'error');
+    }
   };
 
   const handleDelete = async (id) => {
@@ -856,7 +878,7 @@ export const AdminProducts = () => {
                         <Edit className="w-4 h-4" />
                       </button>
                       <button
-                        onClick={() => setDeleteConfirmId(prod.id)}
+                        onClick={() => setDeleteConfirmId(prod.id || prod._id)}
                         title="Delete Remedy"
                         className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
                       >

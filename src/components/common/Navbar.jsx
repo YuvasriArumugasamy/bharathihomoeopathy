@@ -15,8 +15,8 @@ import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { GoogleTranslate } from './GoogleTranslate';
 import { assets } from '../../assets';
-import { demoProducts } from '../../data/products';
-import { getStoredProducts } from '../../utils/productStorage';
+import { productService } from '../../services/productService';
+import { resolveProductImage } from '../../utils/productStorage';
 
 export const Navbar = () => {
   const navigate = useNavigate();
@@ -77,19 +77,42 @@ export const Navbar = () => {
     };
   }, []);
 
+  const [catalogProducts, setCatalogProducts] = useState([]);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    const loadCatalog = async (force = false) => {
+      try {
+        const products = await productService.getAllProducts({ force });
+        if (!cancelled) setCatalogProducts(Array.isArray(products) ? products : []);
+      } catch {
+        // Keep current suggestions on transient network failure
+      }
+    };
+    loadCatalog();
+    const handleRefresh = () => loadCatalog(true);
+    window.addEventListener('drBharathiProductsUpdated', handleRefresh);
+    window.addEventListener('storage', handleRefresh);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('drBharathiProductsUpdated', handleRefresh);
+      window.removeEventListener('storage', handleRefresh);
+    };
+  }, []);
+
   // Real-time live suggestions
   const searchSuggestions = React.useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return [];
-    return getStoredProducts().filter((p) => {
+    return catalogProducts.filter((p) => {
       const matchCat = selectedCategory === 'All Categories' || p.category === selectedCategory;
-      const matchText = p.name.toLowerCase().includes(q) || 
+      const matchText = (p.name || '').toLowerCase().includes(q) || 
                         (p.category && p.category.toLowerCase().includes(q)) ||
                         (p.shortDescription && p.shortDescription.toLowerCase().includes(q)) ||
                         (p.brand && p.brand.toLowerCase().includes(q));
       return matchCat && matchText;
     }).slice(0, 6);
-  }, [searchQuery, selectedCategory]);
+  }, [catalogProducts, searchQuery, selectedCategory]);
 
   const handleSearchSubmit = (e) => {
     e?.preventDefault?.();
@@ -209,7 +232,7 @@ export const Navbar = () => {
                     >
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-lg bg-slate-50 border border-slate-100 p-1 shrink-0 overflow-hidden flex items-center justify-center">
-                          <img src={prod.image} alt={prod.name} className="w-full h-full object-contain mix-blend-multiply" />
+                          <img src={prod.image || resolveProductImage(prod)} alt={prod.name} className="w-full h-full object-contain mix-blend-multiply" />
                         </div>
                         <div>
                           <h5 className="font-extrabold text-xs text-slate-900 group-hover:text-brandOrange-600 transition-colors line-clamp-1">

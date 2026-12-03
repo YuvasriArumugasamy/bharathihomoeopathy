@@ -20,12 +20,12 @@ import {
   Phone
 } from 'lucide-react';
 import { assets } from '../assets';
-import { getStoredProducts } from '../utils/productStorage';
 import { api } from '../utils/api';
+import { productService } from '../services/productService';
 import { useCart } from '../context/CartContext';
-import { getCategoryDisplayImage } from '../utils/categoryImages';
 import { useToast } from '../context/ToastContext';
 import { ProductCard } from '../components/shop/ProductCard';
+import { CategoryCoverflowCarousel } from '../components/home/CategoryCoverflowCarousel';
 import { SectionHeader } from '../components/common/SectionHeader';
 import { ScrollReveal } from '../components/common/ScrollReveal';
 import { filterLegacySeedCategories } from '../utils/categoryDefaults';
@@ -94,15 +94,33 @@ export const Home = () => {
     };
   }, []);
 
-  // Dynamically load products directly managed by Admin
-  const [products, setProducts] = useState(() => getStoredProducts());
+  // Dynamically load live active products from the shared catalog API
+  const [products, setProducts] = useState([]);
   useEffect(() => {
-    const handleSync = () => setProducts(getStoredProducts());
+    let cancelled = false;
+    const loadProducts = async (force = false) => {
+      try {
+        const catalog = await productService.getAllProducts({ force });
+        if (!cancelled) setProducts(Array.isArray(catalog) ? catalog : []);
+      } catch {
+        // Keep current list on transient error
+      }
+    };
+    loadProducts();
+    const handleSync = () => loadProducts(true);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') loadProducts(true);
+    };
     window.addEventListener('drBharathiProductsUpdated', handleSync);
     window.addEventListener('storage', handleSync);
+    window.addEventListener('focus', handleSync);
+    document.addEventListener('visibilitychange', handleVisibility);
     return () => {
+      cancelled = true;
       window.removeEventListener('drBharathiProductsUpdated', handleSync);
       window.removeEventListener('storage', handleSync);
+      window.removeEventListener('focus', handleSync);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, []);
 
@@ -363,50 +381,15 @@ export const Home = () => {
         </div>
       </section>
 
-      {/* 3. Shop by Category Section with Luxury Arched Dome Cards (Only displayed if Admin has created categories) */}
+      {/* 3. Shop by Category Section with 3D Coverflow Carousel (Only displayed if Admin has created categories) */}
       {adminCategories && adminCategories.length > 0 && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
           {/* Section Heading */}
           <SectionHeader title="Shop by Category" />
 
-          {/* Dynamic Interactive Arched Category Cards from Admin */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-6 gap-x-3 gap-y-7 sm:gap-x-4 sm:gap-y-8 lg:gap-4 pb-4">
-            {adminCategories.map((cat, idx) => (
-              <ScrollReveal key={cat.id || cat._id || cat.name} direction="up" delay={idx * 50}>
-                <Link
-                  to={`/shop?category=${encodeURIComponent(cat.name)}`}
-                  className="group relative flex flex-col items-center cursor-pointer transition-all duration-300 hover:-translate-y-2 pt-1 pb-4"
-                >
-                  {/* Arched Dome Container (Top Arch Dome + Gold Trim) */}
-                  <div className="relative w-full aspect-[3/4.2] rounded-t-full rounded-b-2xl border-2 border-amber-400/90 group-hover:border-amber-300 shadow-[0_6px_20px_-4px_rgba(217,119,6,0.18)] group-hover:shadow-[0_16px_35px_-4px_rgba(217,119,6,0.35)] overflow-hidden bg-gradient-to-b from-amber-50/50 via-white to-emerald-50/30 transition-all duration-300 flex items-center justify-center p-3">
-                    
-                    {/* Subtle Inner Gold Ring */}
-                    <div className="absolute inset-1 rounded-t-full rounded-b-xl border border-amber-300/40 pointer-events-none" />
-
-                    {/* Luxury Background Shimmer on Hover */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-emerald-900/10 via-transparent to-amber-200/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-
-                    {/* Category Remedy Image */}
-                    <img
-                      src={getCategoryDisplayImage(cat, idx)}
-                      alt={cat.name}
-                      className="w-full h-full object-contain p-2 group-hover:scale-110 transition-transform duration-500 ease-out drop-shadow-sm"
-                    />
-                  </div>
-
-                  {/* Luxury Emerald & Gold Capsule Badge (Anchored at the base of the Arch) */}
-                  <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-[90%] max-w-[145px] z-10 transition-transform duration-300 group-hover:scale-105">
-                    <div className="bg-[#073a2f] border-2 border-amber-400 shadow-md shadow-emerald-950/30 group-hover:bg-[#0a473a] group-hover:border-amber-300 text-white rounded-full py-1.5 px-2 text-center transition-all duration-300 flex items-center justify-center min-h-[34px]">
-                      <span className="text-[9.5px] sm:text-[10px] lg:text-[9.5px] font-black tracking-wider uppercase leading-tight line-clamp-2 text-white">
-                        {cat.name}
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-              </ScrollReveal>
-            ))}
-          </div>
+          {/* Dynamic 3D Coverflow Category Cards from Admin */}
+          <CategoryCoverflowCarousel categories={adminCategories} />
 
           <div className="text-center pt-2">
             <Link

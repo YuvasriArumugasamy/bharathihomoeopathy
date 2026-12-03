@@ -101,32 +101,34 @@ export const appointmentService = {
       createdAt: new Date().toISOString()
     };
 
-    const current = getStoredAppointments();
-    saveStoredAppointments([newAppointment, ...current]);
+    const response = await api.post('/appointments', newAppointment);
+    if (!response?.data?._id) {
+      throw new Error(response?.message || 'The appointment could not be saved. Please try again.');
+    }
 
-    // Push appointment in real-time to Cloud Firestore
+    const savedAppointment = {
+      ...newAppointment,
+      ...response.data,
+      id: response.data._id
+    };
+    saveStoredAppointments([savedAppointment, ...getStoredAppointments()]);
+
     import('./cloudSyncService')
-      .then(({ cloudSyncService }) => cloudSyncService.syncAppointmentToCloud(newAppointment))
+      .then(({ cloudSyncService }) => cloudSyncService.syncAppointmentToCloud(savedAppointment))
       .catch(cErr => console.warn("Cloud appointment sync error:", cErr.message));
 
     try {
       customerService.syncCustomer({
-        name: newAppointment.patient.name,
-        email: newAppointment.patient.email,
-        phone: newAppointment.patient.phone,
+        name: savedAppointment.patient.name,
+        email: savedAppointment.patient.email,
+        phone: savedAppointment.patient.phone,
         city: 'Tamil Nadu'
       });
     } catch (cErr) {
       console.warn("Could not sync customer on appointment:", cErr);
     }
 
-    try {
-      await api.post('/appointments', newAppointment);
-    } catch {
-      // Backend offline, saved locally
-    }
-
-    return { success: true, data: newAppointment };
+    return { success: true, data: savedAppointment };
   },
 
   getAdminAppointments: async () => {
