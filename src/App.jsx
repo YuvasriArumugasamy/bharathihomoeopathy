@@ -39,6 +39,7 @@ const AdminOrders = lazyWithRetry(() => import('./pages/admin/AdminOrders'), 'Ad
 const AdminCustomers = lazyWithRetry(() => import('./pages/admin/AdminCustomers'), 'AdminCustomers');
 const AdminAppointments = lazyWithRetry(() => import('./pages/admin/AdminAppointments'), 'AdminAppointments');
 const AdminInventory = lazyWithRetry(() => import('./pages/admin/AdminInventory'), 'AdminInventory');
+const AdminBilling = lazyWithRetry(() => import('./pages/admin/AdminBilling'), 'AdminBilling');
 const AdminPayments = lazyWithRetry(() => import('./pages/admin/AdminPayments'), 'AdminPayments');
 const AdminReviews = lazyWithRetry(() => import('./pages/admin/AdminReviews'), 'AdminReviews');
 const AdminBlog = lazyWithRetry(() => import('./pages/admin/AdminBlog'), 'AdminBlog');
@@ -151,6 +152,7 @@ export default function App() {
         <Route path="customers" element={<AdminCustomers />} />
         <Route path="appointments" element={<AdminAppointments />} />
         <Route path="inventory" element={<AdminInventory />} />
+        <Route path="billing" element={<AdminBilling />} />
         <Route path="payments" element={<AdminPayments />} />
         <Route path="reviews" element={<AdminReviews />} />
         <Route path="blog" element={<AdminBlog />} />

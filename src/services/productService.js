@@ -541,6 +541,58 @@ export const productService = {
     return persisted;
   },
 
+  applyStockUpdates: (updatedProducts = []) => {
+    if (!Array.isArray(updatedProducts) || updatedProducts.length === 0) return;
+
+    const stockById = new Map();
+    updatedProducts.forEach(item => {
+      const key = String(item._id || item.id || '');
+      if (key) stockById.set(key, Math.max(0, Number(item.stock ?? 0)));
+    });
+    if (stockById.size === 0) return;
+
+    const current = getStoredProducts();
+    const products = current.length ? current : (Array.isArray(cachedAdminProducts) ? cachedAdminProducts : []);
+    if (products.length > 0) {
+      const nextProducts = products.map(product => {
+        const key = String(product.id || product._id || '');
+        if (!stockById.has(key)) return product;
+        return { ...product, stock: stockById.get(key) };
+      });
+      saveStoredProducts(nextProducts);
+    } else {
+      cachedAdminProducts = null;
+      cachedAdminProductsAt = 0;
+      cachedPublicCatalog = null;
+      cachedPublicCatalogAt = 0;
+    }
+
+    try {
+      const rawInv = localStorage.getItem('admin_inventory_store');
+      if (rawInv) {
+        const parsedInv = JSON.parse(rawInv);
+        if (Array.isArray(parsedInv)) {
+          const today = new Date().toISOString().slice(0, 10);
+          const nextInv = parsedInv.map(row => {
+            const key = String(row.productId || row.id || '');
+            if (!stockById.has(key)) return row;
+            const currentStock = stockById.get(key);
+            const reservedStock = Math.max(0, Number(row.reservedStock) || 0);
+            return {
+              ...row,
+              currentStock,
+              availableStock: Math.max(0, currentStock - reservedStock),
+              lastUpdated: today
+            };
+          });
+          localStorage.setItem('admin_inventory_store', JSON.stringify(nextInv));
+        }
+      }
+    } catch {
+      // ignore inventory cache sync error
+    }
+  },
+
   deleteAdminProduct: async (id) => {
     if (!id) return { success: false };
     const current = getStoredProducts();

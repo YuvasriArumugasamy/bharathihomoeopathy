@@ -18,7 +18,8 @@ import {
   LogOut,
   Globe,
   Ruler,
-  BookOpen
+  BookOpen,
+  Receipt
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import assets from '../../assets';
@@ -49,6 +50,7 @@ export const AdminSidebar = ({ isOpen, onClose }) => {
         { name: 'Strengths & Packs', path: '/admin/sizes', icon: Ruler },
         { name: 'Categories', path: '/admin/categories', icon: Layers },
         { name: 'Brands', path: '/admin/brands', icon: Award },
+        { name: 'Billing / POS', path: '/admin/billing', icon: Receipt },
         { name: 'Orders', path: '/admin/orders', icon: ShoppingBag },
         { name: 'Customers', path: '/admin/customers', icon: Users },
         { name: 'Inventory', path: '/admin/inventory', icon: Boxes },
