@@ -595,12 +595,45 @@ export const productService = {
 
   deleteAdminProduct: async (id) => {
     if (!id) return { success: false };
-    const current = getStoredProducts();
-    const target = current.find(p => (p.id && p.id === id) || (p._id && p._id === id));
-    const backendId = /^[0-9a-fA-F]{24}$/.test(id) ? id : (target?.sku || target?.slug || id);
-    await api.delete(`/products/${encodeURIComponent(backendId)}`);
-    const updated = current.filter(p => p !== target);
+    const stored = getStoredProducts();
+    const current = stored.length > 0 ? stored : (Array.isArray(cachedAdminProducts) ? cachedAdminProducts : []);
+    const target = current.find(p => String(p.id || '') === String(id) || String(p._id || '') === String(id));
+    const backendId = /^[0-9a-fA-F]{24}$/.test(String(id)) ? id : (target?.sku || target?.slug || id);
+
+    if (!authStorage.isDemoMode()) {
+      try {
+        await api.delete(`/products/${encodeURIComponent(backendId)}`);
+      } catch (err) {
+        if (err?.status !== 404) {
+          throw err;
+        }
+      }
+    }
+
+    const updated = current.filter(p => (
+      String(p.id || '') !== String(id) &&
+      String(p._id || '') !== String(id) &&
+      (!target?.sku || p.sku !== target.sku)
+    ));
     saveStoredProducts(updated);
+
+    try {
+      const rawInv = localStorage.getItem('admin_inventory_store');
+      if (rawInv) {
+        const parsedInv = JSON.parse(rawInv);
+        if (Array.isArray(parsedInv)) {
+          const nextInv = parsedInv.filter(row => (
+            String(row.productId || '') !== String(id) &&
+            String(row.id || '') !== String(id) &&
+            (!target?.sku || row.sku !== target.sku)
+          ));
+          localStorage.setItem('admin_inventory_store', JSON.stringify(nextInv));
+        }
+      }
+    } catch {
+      // ignore inventory cache cleanup error
+    }
+
     return { success: true };
   },
 

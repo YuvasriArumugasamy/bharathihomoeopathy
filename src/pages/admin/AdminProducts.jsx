@@ -154,6 +154,7 @@ export const AdminProducts = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Load products from service on mount
   useEffect(() => {
@@ -433,14 +434,21 @@ export const AdminProducts = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!id) return;
-    await productService.deleteAdminProduct(id);
-    setProducts(prev => prev.filter(p => {
-      const isMatch = (p.id && p.id === id) || (p._id && p._id === id);
-      return !isMatch;
-    }));
-    setDeleteConfirmId(null);
-    showToast('Product removed from active catalogue and saved', 'info');
+    if (!id || isDeleting) return;
+    setIsDeleting(true);
+    try {
+      await productService.deleteAdminProduct(id);
+      setProducts(prev => prev.filter(p => {
+        const isMatch = (p.id && String(p.id) === String(id)) || (p._id && String(p._id) === String(id));
+        return !isMatch;
+      }));
+      setDeleteConfirmId(null);
+      showToast('Product deleted from catalog and saved', 'info');
+    } catch (err) {
+      showToast(`Failed to delete product: ${err.message || 'Please check your admin session and try again.'}`, 'error');
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const handleResetCatalog = () => {
@@ -1225,20 +1233,24 @@ export const AdminProducts = () => {
             <div className="w-14 h-14 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center mx-auto border border-rose-200 shadow-sm">
               <AlertTriangle className="w-7 h-7" />
             </div>
-            <h3 className="font-black text-slate-900 text-base font-display">Deactivate Remedy?</h3>
-            <p className="text-xs text-slate-500 font-medium">This homeopathic formulation will be removed from live patient browsing.</p>
+            <h3 className="font-black text-slate-900 text-base font-display">Delete Remedy?</h3>
+            <p className="text-xs text-slate-500 font-medium">This homeopathic formulation will be permanently removed from your catalog and live store.</p>
             <div className="flex gap-2.5 pt-2">
               <button
+                type="button"
+                disabled={isDeleting}
                 onClick={() => setDeleteConfirmId(null)}
-                className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black rounded-xl transition-colors"
+                className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black rounded-xl transition-colors disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
+                type="button"
+                disabled={isDeleting}
                 onClick={() => handleDelete(deleteConfirmId)}
-                className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-black rounded-xl shadow-md shadow-rose-600/20 transition-all"
+                className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-black rounded-xl shadow-md shadow-rose-600/20 transition-all disabled:opacity-60 cursor-pointer"
               >
-                Confirm Delete
+                {isDeleting ? 'Deleting...' : 'Confirm Delete'}
               </button>
             </div>
           </div>

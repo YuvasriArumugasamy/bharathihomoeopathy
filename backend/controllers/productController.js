@@ -367,13 +367,11 @@ export const deleteProduct = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Product not found' });
     }
 
-    // Soft delete
-    product.isActive = false;
-    await product.save();
+    await Product.deleteOne({ _id: product._id });
 
     res.status(200).json({
       success: true,
-      message: 'Product deactivated successfully'
+      message: 'Product deleted successfully'
     });
   } catch (error) {
     next(error);
