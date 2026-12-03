@@ -11,6 +11,30 @@ const ADMIN_STORAGE_KEY = 'admin_products_store';
 export const resolveProductImage = (product) => {
   if (!product) return assets.arnicaMontana || demoProducts[0]?.image || assets.product1 || assets.p1;
 
+  // **PRIORITY 1: Admin uploaded image (Firebase Storage URL or base64)**
+  if (product.image && typeof product.image === 'string') {
+    const img = product.image.trim();
+    // Check if it's a valid URL (Firebase Storage, Cloudinary, ImgBB, etc.) or base64
+    if (img.startsWith('http://') || 
+        img.startsWith('https://') || 
+        img.startsWith('data:image/')) {
+      return img;
+    }
+  }
+
+  // **PRIORITY 2: Check images array (first image)**
+  if (Array.isArray(product.images) && product.images.length > 0) {
+    const firstImage = product.images[0];
+    if (typeof firstImage === 'string') {
+      const img = firstImage.trim();
+      if (img.startsWith('http://') || 
+          img.startsWith('https://') || 
+          img.startsWith('data:image/')) {
+        return img;
+      }
+    }
+  }
+
   const name = (product.name || '').toLowerCase();
   const sku = (product.sku || '').toLowerCase();
   const id = (product.id || product._id || '').toString().toLowerCase();
@@ -20,12 +44,7 @@ export const resolveProductImage = (product) => {
     return assets.arnicaMontana || assets.product1;
   }
 
-  // 1. If admin uploaded a custom photo (base64 or remote URL)
-  if (product.image && typeof product.image === 'string' && (product.image.startsWith('data:') || product.image.startsWith('http'))) {
-    return product.image;
-  }
-
-  // 2. Match with demoProducts by SKU, ID, slug or name to get current build's authentic remedy image
+  // 3. Match with demoProducts by SKU, ID, slug or name to get current build's authentic remedy image
   const matching = demoProducts.find(item =>
     (product.sku && item.sku && item.sku.toLowerCase() === product.sku.toLowerCase()) ||
     (product.id && item.id && item.id === product.id) ||
@@ -49,10 +68,6 @@ export const resolveProductImage = (product) => {
   if (name.includes('belladonna')) return assets.p9;
   if (name.includes('echinacea')) return assets.p10;
   if (name.includes('ocimum')) return assets.p11;
-
-  if (product.image && typeof product.image === 'string' && product.image.trim()) {
-    return product.image;
-  }
 
   return demoProducts[0]?.image || assets.product1;
 };

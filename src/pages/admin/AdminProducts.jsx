@@ -38,15 +38,34 @@ import { resolveProductImage } from '../../utils/productStorage';
 import { uploadImageToFirebase } from '../../utils/firebaseStorage';
 
 const getProductImageFallback = (product) => {
+  // Priority 1: Use uploaded image directly (Firebase Storage URL or base64)
+  if (product?.image && typeof product.image === 'string') {
+    const img = product.image.trim();
+    if (img.startsWith('http://') || img.startsWith('https://') || img.startsWith('data:image/')) {
+      return img;
+    }
+  }
+  
+  // Priority 2: Check images array
+  if (Array.isArray(product?.images) && product.images.length > 0) {
+    const firstImg = product.images[0];
+    if (typeof firstImg === 'string') {
+      const img = firstImg.trim();
+      if (img.startsWith('http://') || img.startsWith('https://') || img.startsWith('data:image/')) {
+        return img;
+      }
+    }
+  }
+  
+  // Priority 3: Use demo/placeholder as last resort
   return resolveProductImage(product);
 };
 
 const handleProductImageError = (event, product) => {
-  const fallback = getProductImageFallback(product);
-  if (fallback && event.currentTarget.src !== new URL(fallback, window.location.href).href) {
-    event.currentTarget.onerror = null;
-    event.currentTarget.src = fallback;
-  }
+  // On error, don't fallback to demo images - just show broken image or placeholder
+  event.currentTarget.onerror = null;
+  // Set a neutral placeholder instead of cycling through demo images
+  event.currentTarget.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="200" height="200"%3E%3Crect width="200" height="200" fill="%23f1f5f9"/%3E%3Ctext x="50%25" y="50%25" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="14" fill="%2394a3b8"%3ENo Image%3C/text%3E%3C/svg%3E';
 };
 
 const ModalSelect = ({ value, onChange, options, placeholder, label, disabled = false }) => {
