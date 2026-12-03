@@ -22,12 +22,14 @@ import {
   RotateCcw,
   Award,
   FolderPlus,
-  ChevronDown
+  ChevronDown,
+  Ruler
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getCachedAdminProducts, productService } from '../../services/productService';
 import { brandService } from '../../services/brandService';
 import { categoryService } from '../../services/categoryService';
+import { sizeOptionService } from '../../services/sizeOptionService';
 import { useToast } from '../../context/ToastContext';
 import { filterLegacySeedCategories } from '../../utils/categoryDefaults';
 import { slugify } from '../../utils/slugify';
@@ -198,6 +200,51 @@ export const AdminProducts = () => {
   const [newCategoryInput, setNewCategoryInput] = useState('');
   const [newCategoryImage, setNewCategoryImage] = useState('');
   const [categoriesList, setCategoriesList] = useState(['All']);
+  const [sizesList, setSizesList] = useState([]);
+  const [quickSizeInput, setQuickSizeInput] = useState('');
+  const [addingQuickSize, setAddingQuickSize] = useState(false);
+
+  const handleQuickAddSize = async () => {
+    const clean = quickSizeInput.trim();
+    if (!clean || addingQuickSize) return;
+    setAddingQuickSize(true);
+    try {
+      const created = await sizeOptionService.createSize(clean);
+      const createdName = created?.name || clean;
+      setSizesList(prev => [...new Set([...prev, createdName])].sort((a, b) => a.localeCompare(b)));
+      setFormData(prev => ({
+        ...prev,
+        sizes: [...new Set([...(Array.isArray(prev.sizes) ? prev.sizes : []), createdName])]
+      }));
+      setQuickSizeInput('');
+      window.dispatchEvent(new Event('drBharathiSizesUpdated'));
+      showToast(`Added "${createdName}" to Strengths & Packs`, 'success');
+    } catch (err) {
+      showToast(`Could not add size: ${err.message}`, 'error');
+    } finally {
+      setAddingQuickSize(false);
+    }
+  };
+
+  // Load strengths & pack sizes from admin sizes store
+  useEffect(() => {
+    let cancelled = false;
+    const loadSizes = async () => {
+      try {
+        const data = await sizeOptionService.getAdminSizes();
+        if (!cancelled && Array.isArray(data)) {
+          const names = data.map(s => (typeof s === 'string' ? s : s?.name)).filter(Boolean);
+          setSizesList([...new Set(names)].sort((a, b) => a.localeCompare(b)));
+        }
+      } catch {}
+    };
+    loadSizes();
+    window.addEventListener('drBharathiSizesUpdated', loadSizes);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('drBharathiSizesUpdated', loadSizes);
+    };
+  }, []);
 
   // Load brands dynamically from admin brands store
   useEffect(() => {
@@ -375,6 +422,9 @@ export const AdminProducts = () => {
 
     try {
       const formValues = { ...formData };
+      const cleanSizes = Array.isArray(formValues.sizes)
+        ? [...new Set(formValues.sizes.map(s => String(s || '').trim()).filter(Boolean))]
+        : [];
       const regularPrice = Number(formValues.regularPrice) || 0;
       const rawOfferPrice = Number(formValues.offerPrice) || 0;
       const offerPrice = (rawOfferPrice === 0 && regularPrice > 0) ? regularPrice : rawOfferPrice;
@@ -382,6 +432,8 @@ export const AdminProducts = () => {
       // so an old second image cannot reappear on the product details page.
       const productData = {
         ...formValues,
+        sizes: cleanSizes,
+        size: cleanSizes[0] || '',
         regularPrice,
         offerPrice,
         price: regularPrice,
@@ -1069,6 +1121,85 @@ export const AdminProducts = () => {
                   placeholder="-- Select Brand / Manufacturer --"
                   label="Brand / Manufacturer"
                 />
+              </div>
+
+              {/* Medicine Strength & Pack Size */}
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                  <label className="font-bold text-slate-700 inline-flex items-center gap-1.5">
+                    <Ruler className="w-3.5 h-3.5 text-brandOrange-600" />
+                    <span>Medicine Strength &amp; Pack Size</span>
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={quickSizeInput}
+                      onChange={(e) => setQuickSizeInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleQuickAddSize();
+                        }
+                      }}
+                      placeholder="e.g. 30C, 30 ml"
+                      className="w-28 sm:w-32 px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-[11px] font-semibold text-slate-800 focus:outline-none focus:border-brandOrange-500"
+                    />
+                    <button
+                      type="button"
+                      disabled={addingQuickSize || !quickSizeInput.trim()}
+                      onClick={handleQuickAddSize}
+                      className="px-2.5 py-1 bg-orange-50 hover:bg-orange-100 text-brandOrange-600 rounded-lg text-xs font-bold transition-colors inline-flex items-center gap-1 cursor-pointer border border-orange-200/60 disabled:opacity-50"
+                      title="Add new strength or pack size"
+                    >
+                      <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                      <span>{addingQuickSize ? 'Adding...' : 'Add'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {(() => {
+                  const selectedSizes = Array.isArray(formData.sizes) ? formData.sizes : [];
+                  const allOptions = [...new Set([...sizesList, ...selectedSizes])].filter(Boolean);
+                  if (allOptions.length === 0) {
+                    return (
+                      <div className="p-3 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-[11px] text-slate-500 font-medium flex items-center justify-between gap-2">
+                        <span>No strengths or pack sizes added yet. Add one above or in Strengths &amp; Packs.</span>
+                      </div>
+                    );
+                  }
+                  return (
+                    <div className="flex flex-wrap gap-2 p-3 rounded-2xl bg-slate-50 border border-slate-200/90">
+                      {allOptions.map((opt) => {
+                        const isSelected = selectedSizes.includes(opt);
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => {
+                              setFormData(prev => {
+                                const current = Array.isArray(prev.sizes) ? prev.sizes : [];
+                                return {
+                                  ...prev,
+                                  sizes: current.includes(opt)
+                                    ? current.filter(item => item !== opt)
+                                    : [...current, opt]
+                                };
+                              });
+                            }}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                              isSelected
+                                ? 'bg-brandOrange-500 text-white border-brandOrange-500 shadow-xs'
+                                : 'bg-white text-slate-700 border-slate-200 hover:border-brandOrange-400 hover:text-brandOrange-600'
+                            }`}
+                          >
+                            {isSelected && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
+                            <span>{opt}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
