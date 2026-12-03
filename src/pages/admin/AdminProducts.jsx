@@ -203,10 +203,16 @@ export const AdminProducts = () => {
   const [sizesList, setSizesList] = useState([]);
   const [quickSizeInput, setQuickSizeInput] = useState('');
   const [addingQuickSize, setAddingQuickSize] = useState(false);
+  const quickSizeInputRef = React.useRef(null);
 
   const handleQuickAddSize = async () => {
     const clean = quickSizeInput.trim();
-    if (!clean || addingQuickSize) return;
+    if (addingQuickSize) return;
+    if (!clean) {
+      quickSizeInputRef.current?.focus();
+      showToast('Enter a strength or pack size (e.g. 30C, 30 ml) to add.', 'warning');
+      return;
+    }
     setAddingQuickSize(true);
     try {
       const created = await sizeOptionService.createSize(clean);
@@ -1132,6 +1138,7 @@ export const AdminProducts = () => {
                   </label>
                   <div className="flex items-center gap-1.5">
                     <input
+                      ref={quickSizeInputRef}
                       type="text"
                       value={quickSizeInput}
                       onChange={(e) => setQuickSizeInput(e.target.value)}
@@ -1146,7 +1153,7 @@ export const AdminProducts = () => {
                     />
                     <button
                       type="button"
-                      disabled={addingQuickSize || !quickSizeInput.trim()}
+                      disabled={addingQuickSize}
                       onClick={handleQuickAddSize}
                       className="px-2.5 py-1 bg-orange-50 hover:bg-orange-100 text-brandOrange-600 rounded-lg text-xs font-bold transition-colors inline-flex items-center gap-1 cursor-pointer border border-orange-200/60 disabled:opacity-50"
                       title="Add new strength or pack size"
