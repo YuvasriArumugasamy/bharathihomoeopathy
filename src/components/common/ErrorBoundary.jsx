@@ -1,5 +1,6 @@
 import React, { Component } from 'react';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
+import { isChunkLoadError, reloadForFreshAssets } from '../../utils/lazyRetry';
 
 /**
  * Global Error Boundary Component
@@ -24,7 +25,11 @@ class ErrorBoundary extends Component {
   componentDidCatch(error, errorInfo) {
     // Log error to console for debugging
     console.error('Error caught by ErrorBoundary:', error, errorInfo);
-    
+
+    if (isChunkLoadError(error) && reloadForFreshAssets()) {
+      return;
+    }
+
     // Update state with error details
     this.setState({
       error: error,
@@ -148,10 +153,10 @@ class ErrorBoundary extends Component {
               <p className="text-sm text-gray-600">
                 📞 Need help? Call clinic:{' '}
                 <a 
-                  href="tel:+919360577726" 
+                  href="tel:+919025854711" 
                   className="text-orange-600 font-semibold hover:underline"
                 >
-                  +91 93605 77726
+                  +91 90258 54711
                 </a>
               </p>
             </div>

@@ -2,10 +2,11 @@ import React from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import { PwaInstallPrompt } from './components/common/PwaInstallPrompt';
+import { lazyWithRetry } from './utils/lazyRetry';
 
 // Layouts
 import { MainLayout } from './layouts/MainLayout';
-const AdminLayout = React.lazy(() => import('./layouts/AdminLayout').then(module => ({ default: module.AdminLayout })));
+const AdminLayout = lazyWithRetry(() => import('./layouts/AdminLayout'), 'AdminLayout');
 
 // Common & Route Guards
 import { ProtectedRoute, AdminProtectedRoute } from './components/common/ProtectedRoute';
@@ -14,37 +15,37 @@ import { SeoManager } from './components/common/SeoManager';
 
 // Load only the page a visitor opens instead of downloading the full customer
 // and admin portal before the first screen can render.
-const Home = React.lazy(() => import('./pages/Home').then(module => ({ default: module.Home })));
-const About = React.lazy(() => import('./pages/About').then(module => ({ default: module.About })));
-const Shop = React.lazy(() => import('./pages/Shop').then(module => ({ default: module.Shop })));
-const ProductDetails = React.lazy(() => import('./pages/ProductDetails').then(module => ({ default: module.ProductDetails })));
-const BestSellers = React.lazy(() => import('./pages/BestSellers').then(module => ({ default: module.BestSellers })));
-const Blog = React.lazy(() => import('./pages/Blog').then(module => ({ default: module.Blog })));
-const Appointment = React.lazy(() => import('./pages/Appointment').then(module => ({ default: module.Appointment })));
-const Contact = React.lazy(() => import('./pages/Contact').then(module => ({ default: module.Contact })));
-const Login = React.lazy(() => import('./pages/Login').then(module => ({ default: module.Login })));
-const Register = React.lazy(() => import('./pages/Register').then(module => ({ default: module.Register })));
-const MyAccount = React.lazy(() => import('./pages/MyAccount').then(module => ({ default: module.MyAccount })));
-const Cart = React.lazy(() => import('./pages/Cart').then(module => ({ default: module.Cart })));
-const Wishlist = React.lazy(() => import('./pages/Wishlist').then(module => ({ default: module.Wishlist })));
-const Checkout = React.lazy(() => import('./pages/Checkout').then(module => ({ default: module.Checkout })));
-const AdminDashboard = React.lazy(() => import('./pages/admin/AdminDashboard').then(module => ({ default: module.AdminDashboard })));
-const AdminLogin = React.lazy(() => import('./pages/admin/AdminLogin').then(module => ({ default: module.AdminLogin })));
-const AdminProducts = React.lazy(() => import('./pages/admin/AdminProducts').then(module => ({ default: module.AdminProducts })));
-const AdminSizes = React.lazy(() => import('./pages/admin/AdminSizes').then(module => ({ default: module.AdminSizes })));
-const AdminCategories = React.lazy(() => import('./pages/admin/AdminCategories').then(module => ({ default: module.AdminCategories })));
-const AdminBrands = React.lazy(() => import('./pages/admin/AdminBrands').then(module => ({ default: module.AdminBrands })));
-const AdminOrders = React.lazy(() => import('./pages/admin/AdminOrders').then(module => ({ default: module.AdminOrders })));
-const AdminCustomers = React.lazy(() => import('./pages/admin/AdminCustomers').then(module => ({ default: module.AdminCustomers })));
-const AdminAppointments = React.lazy(() => import('./pages/admin/AdminAppointments').then(module => ({ default: module.AdminAppointments })));
-const AdminInventory = React.lazy(() => import('./pages/admin/AdminInventory').then(module => ({ default: module.AdminInventory })));
-const AdminPayments = React.lazy(() => import('./pages/admin/AdminPayments').then(module => ({ default: module.AdminPayments })));
-const AdminReviews = React.lazy(() => import('./pages/admin/AdminReviews').then(module => ({ default: module.AdminReviews })));
-const AdminBlog = React.lazy(() => import('./pages/admin/AdminBlog').then(module => ({ default: module.AdminBlog })));
-const AdminEnquiries = React.lazy(() => import('./pages/admin/AdminEnquiries').then(module => ({ default: module.AdminEnquiries })));
-const AdminSettings = React.lazy(() => import('./pages/admin/AdminSettings').then(module => ({ default: module.AdminSettings })));
-const AdminNotifications = React.lazy(() => import('./pages/admin/AdminNotifications').then(module => ({ default: module.AdminNotifications })));
-const AdminVisitors = React.lazy(() => import('./pages/admin/AdminVisitors').then(module => ({ default: module.AdminVisitors })));
+const Home = lazyWithRetry(() => import('./pages/Home'), 'Home');
+const About = lazyWithRetry(() => import('./pages/About'), 'About');
+const Shop = lazyWithRetry(() => import('./pages/Shop'), 'Shop');
+const ProductDetails = lazyWithRetry(() => import('./pages/ProductDetails'), 'ProductDetails');
+const BestSellers = lazyWithRetry(() => import('./pages/BestSellers'), 'BestSellers');
+const Blog = lazyWithRetry(() => import('./pages/Blog'), 'Blog');
+const Appointment = lazyWithRetry(() => import('./pages/Appointment'), 'Appointment');
+const Contact = lazyWithRetry(() => import('./pages/Contact'), 'Contact');
+const Login = lazyWithRetry(() => import('./pages/Login'), 'Login');
+const Register = lazyWithRetry(() => import('./pages/Register'), 'Register');
+const MyAccount = lazyWithRetry(() => import('./pages/MyAccount'), 'MyAccount');
+const Cart = lazyWithRetry(() => import('./pages/Cart'), 'Cart');
+const Wishlist = lazyWithRetry(() => import('./pages/Wishlist'), 'Wishlist');
+const Checkout = lazyWithRetry(() => import('./pages/Checkout'), 'Checkout');
+const AdminDashboard = lazyWithRetry(() => import('./pages/admin/AdminDashboard'), 'AdminDashboard');
+const AdminLogin = lazyWithRetry(() => import('./pages/admin/AdminLogin'), 'AdminLogin');
+const AdminProducts = lazyWithRetry(() => import('./pages/admin/AdminProducts'), 'AdminProducts');
+const AdminSizes = lazyWithRetry(() => import('./pages/admin/AdminSizes'), 'AdminSizes');
+const AdminCategories = lazyWithRetry(() => import('./pages/admin/AdminCategories'), 'AdminCategories');
+const AdminBrands = lazyWithRetry(() => import('./pages/admin/AdminBrands'), 'AdminBrands');
+const AdminOrders = lazyWithRetry(() => import('./pages/admin/AdminOrders'), 'AdminOrders');
+const AdminCustomers = lazyWithRetry(() => import('./pages/admin/AdminCustomers'), 'AdminCustomers');
+const AdminAppointments = lazyWithRetry(() => import('./pages/admin/AdminAppointments'), 'AdminAppointments');
+const AdminInventory = lazyWithRetry(() => import('./pages/admin/AdminInventory'), 'AdminInventory');
+const AdminPayments = lazyWithRetry(() => import('./pages/admin/AdminPayments'), 'AdminPayments');
+const AdminReviews = lazyWithRetry(() => import('./pages/admin/AdminReviews'), 'AdminReviews');
+const AdminBlog = lazyWithRetry(() => import('./pages/admin/AdminBlog'), 'AdminBlog');
+const AdminEnquiries = lazyWithRetry(() => import('./pages/admin/AdminEnquiries'), 'AdminEnquiries');
+const AdminSettings = lazyWithRetry(() => import('./pages/admin/AdminSettings'), 'AdminSettings');
+const AdminNotifications = lazyWithRetry(() => import('./pages/admin/AdminNotifications'), 'AdminNotifications');
+const AdminVisitors = lazyWithRetry(() => import('./pages/admin/AdminVisitors'), 'AdminVisitors');
 import { useVisitorTracker } from './hooks/useVisitorTracker';
 import { useFCM } from './hooks/useFCM';
 

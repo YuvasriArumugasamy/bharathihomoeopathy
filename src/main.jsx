@@ -9,9 +9,16 @@ import { CartProvider } from './context/CartContext';
 import { WishlistProvider } from './context/WishlistContext';
 import { ToastProvider } from './context/ToastContext';
 import { initializeErrorHandlers } from './utils/errorHandler';
+import { reloadForFreshAssets } from './utils/lazyRetry';
 
 // Initialize global error handlers
 initializeErrorHandlers();
+
+// Automatically recover if a newly deployed build invalidates cached Vite chunks.
+window.addEventListener('vite:preloadError', (event) => {
+  event.preventDefault();
+  reloadForFreshAssets();
+});
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '968192588862-u9i40gh2jtkqgen53e3s0jk1h6o421hh.apps.googleusercontent.com';
 
