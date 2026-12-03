@@ -1,4 +1,4 @@
-export const CLINIC_GOOGLE_MAPS_URL = "https://www.google.com/maps/place/Bharathi+Homeopathy+Clinic/data=!4m2!3m1!1s0x0:0x36f1c149b4918222";
+export const CLINIC_GOOGLE_MAPS_URL = "https://www.google.com/maps/place/Bharathi+Homeopathy+Clinic/@8.7031588,77.7135323,17z/data=!4m6!3m5!1s0x3b0413b49ff4d085:0x36f1c149b4918222!8m2!3d8.7031588!4d77.7135323";
 
 export const initialAdminSettings = {
   general: {
