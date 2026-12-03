@@ -6,9 +6,10 @@ const storage = getStorage(app);
 
 /**
  * Upload image via backend API (avoids CORS issues)
+ * Falls back to base64 if backend upload fails
  * @param {File} file - Image file to upload
  * @param {string} folder - Storage folder (e.g., 'products', 'categories')
- * @returns {Promise<string>} - Download URL of uploaded image
+ * @returns {Promise<string>} - Download URL of uploaded image or base64
  */
 export const uploadImageToFirebase = async (file, folder = 'products') => {
   if (!file) throw new Error('No file provided');
@@ -17,16 +18,16 @@ export const uploadImageToFirebase = async (file, folder = 'products') => {
     throw new Error('File must be an image (PNG, JPG, WEBP, etc.)');
   }
 
-  try {
-    // Convert file to base64
-    const base64 = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
+  // Convert file to base64 first (we'll use this as fallback)
+  const base64 = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
 
-    // Upload via backend API
+  try {
+    // Try to upload via backend API (Firebase Storage)
     const response = await api.post('/upload/image', {
       image: base64,
       filename: file.name,
@@ -40,8 +41,16 @@ export const uploadImageToFirebase = async (file, folder = 'products') => {
 
     throw new Error(response.message || 'Upload failed');
   } catch (error) {
-    console.error('Firebase storage upload failed:', error);
-    throw new Error(`Failed to upload image: ${error.message}`);
+    console.warn('Backend upload failed, using base64 fallback:', error.message);
+    
+    // Fallback: Use base64 for small images (less than 200KB)
+    if (file.size < 200 * 1024) {
+      console.log('Using base64 image (file size < 200KB)');
+      return base64;
+    }
+    
+    // For large images, we can't use base64 (MongoDB 16MB limit)
+    throw new Error(`Image too large (${Math.round(file.size / 1024)}KB). Backend upload failed: ${error.message}. Please use an image smaller than 200KB or fix the backend upload endpoint.`);
   }
 };
 
