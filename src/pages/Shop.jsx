@@ -114,34 +114,27 @@ export const Shop = () => {
   useEffect(() => {
     let cancelled = false;
     
-    // Force load from backend (ignore localStorage for public shop)
-    categoryService.getCategories({ minimal: true, force: true })
-      .then((cats) => {
+    // ALWAYS load from backend MongoDB (ignore localStorage completely for shop page)
+    const loadCategories = async () => {
+      try {
+        const cats = await categoryService.getCategories({ minimal: true, force: true });
         if (!cancelled && Array.isArray(cats)) {
-          setAdminCategories(filterLegacySeedCategories(cats));
+          const filtered = filterLegacySeedCategories(cats);
+          console.log('✅ Shop categories loaded from backend:', filtered.length, 'categories');
+          setAdminCategories(filtered);
         }
-      })
-      .catch(() => {
-        // Fallback to localStorage only if backend fails
-        try {
-          const raw = localStorage.getItem('admin_categories_store');
-          if (raw !== null) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) {
-              setAdminCategories(filterLegacySeedCategories(parsed));
-            }
-          }
-        } catch {}
-      });
+      } catch (error) {
+        console.error('❌ Failed to load categories from backend:', error);
+        // Don't use localStorage as fallback for shop page
+        // Shop should only show what's in MongoDB
+        setAdminCategories([]);
+      }
+    };
+    
+    loadCategories();
 
     const handleCatSync = () => {
-      categoryService.getCategories({ minimal: true, force: true })
-        .then((cats) => {
-          if (!cancelled && Array.isArray(cats)) {
-            setAdminCategories(filterLegacySeedCategories(cats));
-          }
-        })
-        .catch(() => {});
+      loadCategories(); // Always reload from backend
     };
     
     window.addEventListener('drBharathiCategoriesUpdated', handleCatSync);
