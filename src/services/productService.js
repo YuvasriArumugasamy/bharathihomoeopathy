@@ -100,6 +100,8 @@ const saveStoredProducts = (products) => {
   cachedAdminProductsAt = Date.now();
   cachedPublicCatalog = null;
   cachedPublicCatalogAt = 0;
+  
+  // Remove base64 images to save space
   const compactProducts = products.map(product => ({
     ...product,
     image: typeof product.image === 'string' && product.image.startsWith('data:') ? '' : product.image,
@@ -107,16 +109,28 @@ const saveStoredProducts = (products) => {
       ? product.images.filter(image => typeof image === 'string' && !image.startsWith('data:'))
       : product.images
   }));
-  const serialized = JSON.stringify(compactProducts);
+  
+  // Limit cache to latest 100 products to avoid quota issues
+  const limitedProducts = compactProducts.slice(0, 100);
+  
+  const serialized = JSON.stringify(limitedProducts);
   try {
     localStorage.setItem(PRODUCTS_STORAGE_KEY, serialized);
-    localStorage.setItem(LEGACY_PRODUCTS_STORAGE_KEY, serialized);
+    // Try to save to legacy key, but don't fail if quota exceeded
+    try {
+      localStorage.setItem(LEGACY_PRODUCTS_STORAGE_KEY, serialized);
+    } catch {
+      // Silently ignore legacy storage failure
+    }
   } catch (err) {
+    console.warn('Could not persist product cache (quota exceeded):', err.message);
+    // Try clearing old data and retry
     try {
       localStorage.removeItem(LEGACY_PRODUCTS_STORAGE_KEY);
+      localStorage.removeItem('drBharathiProductsCatalog');
       localStorage.setItem(PRODUCTS_STORAGE_KEY, serialized);
     } catch (retryError) {
-      console.warn('Could not persist the compact product cache:', retryError.message);
+      console.error('localStorage quota exceeded even after cleanup. Consider reducing cached data.');
     }
   }
   window.dispatchEvent(new CustomEvent('drBharathiProductsUpdated', { detail: products }));
