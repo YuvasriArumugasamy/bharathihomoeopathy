@@ -57,6 +57,7 @@ export const brandService = {
   createAdminBrand: async (brandData) => {
     const brands = getStoredBrands();
     const generatedId = brandData.id || ('brand-' + Date.now());
+    
     const newBrand = {
       ...brandData,
       id: generatedId,
@@ -68,8 +69,13 @@ export const brandService = {
       createdAt: new Date().toISOString().slice(0, 10),
       productCount: 0
     };
+    
+    // Instant save to localStorage (already fast, no backend call needed)
     const updated = [...brands, newBrand];
     saveStoredBrands(updated);
+    
+    // Note: Brands are localStorage only, no backend sync required
+    // This is already instant, no optimistic save needed
     return { success: true, data: newBrand };
   },
 

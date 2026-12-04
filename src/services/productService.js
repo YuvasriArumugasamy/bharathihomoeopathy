@@ -459,30 +459,64 @@ export const productService = {
     if (isLegacyTestProduct(productData)) {
       throw new Error('Test and demo products cannot be added to the catalog.');
     }
+    
     const current = getStoredProducts();
-    await ensureSharedCategory(productData.category);
-    const res = await api.post('/products', productData);
-    if (!res?.success || !res?.data?._id) {
-      throw new Error(res?.message || 'The product was not saved to the shared catalog.');
-    }
-
-    const newProduct = {
-      ...res.data,
+    
+    // Create temporary local product immediately for instant UI update
+    const tempProduct = {
       ...productData,
-      _id: String(res.data._id),
-      id: String(res.data._id),
+      _id: 'temp-' + Date.now(),
+      id: 'temp-' + Date.now(),
       category: productData.category,
-      regularPrice: Number(res.data.price ?? productData.regularPrice),
+      regularPrice: Number(productData.regularPrice),
       offerPrice: resolveOfferPrice(
-        Number(res.data.price ?? productData.regularPrice),
-        res.data.salePrice ?? productData.offerPrice
+        Number(productData.regularPrice),
+        productData.offerPrice
       ),
-      stock: Number(res.data.stock ?? productData.stock),
-      status: res.data.isActive === false ? 'Inactive' : 'Active',
-      createdAt: res.data.createdAt || productData.createdAt || new Date().toISOString().slice(0, 10)
+      stock: Number(productData.stock),
+      status: productData.isActive === false ? 'Inactive' : 'Active',
+      createdAt: productData.createdAt || new Date().toISOString().slice(0, 10),
+      _syncing: true // Flag to show it's being saved to backend
     };
-    saveStoredProducts([newProduct, ...current.filter(p => p.sku !== newProduct.sku)]);
-    return { success: true, data: newProduct };
+    
+    // Save locally first for instant UI feedback
+    saveStoredProducts([tempProduct, ...current]);
+    
+    try {
+      // Ensure category exists first
+      await ensureSharedCategory(productData.category);
+      
+      // Use longer timeout for product creation (90 seconds)
+      const res = await api.post('/products', productData, { timeoutMs: 90000 });
+      
+      if (!res?.success || !res?.data?._id) {
+        throw new Error(res?.message || 'The product was not saved to the shared catalog.');
+      }
+
+      const newProduct = {
+        ...res.data,
+        ...productData,
+        _id: String(res.data._id),
+        id: String(res.data._id),
+        category: productData.category,
+        regularPrice: Number(res.data.price ?? productData.regularPrice),
+        offerPrice: resolveOfferPrice(
+          Number(res.data.price ?? productData.regularPrice),
+          res.data.salePrice ?? productData.offerPrice
+        ),
+        stock: Number(res.data.stock ?? productData.stock),
+        status: res.data.isActive === false ? 'Inactive' : 'Active',
+        createdAt: res.data.createdAt || productData.createdAt || new Date().toISOString().slice(0, 10)
+      };
+      
+      // Replace temp product with real backend product
+      saveStoredProducts([newProduct, ...current.filter(p => p.id !== tempProduct.id)]);
+      return { success: true, data: newProduct };
+    } catch (error) {
+      // Remove temp product on error
+      saveStoredProducts(current.filter(p => p.id !== tempProduct.id));
+      throw error;
+    }
   },
 
   updateAdminProduct: async (id, productData) => {

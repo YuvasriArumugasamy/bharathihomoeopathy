@@ -99,21 +99,47 @@ export const categoryService = {
 
   createAdminCategory: async (categoryData) => {
     const categories = getStoredCategories();
-    const res = await api.post('/categories', categoryData);
-    if (!res?.success || !res?.data?._id) {
-      throw new Error(res?.message || 'The category was not saved to the shared catalog.');
-    }
-    const newCategory = {
+    
+    // Create temporary local category immediately for instant UI update
+    const tempCategory = {
       ...categoryData,
-      ...res.data,
-      id: String(res.data._id),
-      _id: String(res.data._id),
-      createdAt: res.data.createdAt || new Date().toISOString().slice(0, 10),
-      productCount: 0
+      id: 'temp-' + Date.now(),
+      _id: 'temp-' + Date.now(),
+      createdAt: new Date().toISOString().slice(0, 10),
+      productCount: 0,
+      _syncing: true // Flag to show it's being saved to backend
     };
-    const updated = [...categories.filter(c => c.slug !== newCategory.slug), newCategory];
-    saveStoredCategories(updated);
-    return { success: true, data: newCategory };
+    
+    // Save locally first for instant UI feedback
+    const tempUpdated = [...categories.filter(c => c.slug !== tempCategory.slug), tempCategory];
+    saveStoredCategories(tempUpdated);
+    
+    try {
+      // Use longer timeout (90 seconds) for category creation
+      const res = await api.post('/categories', categoryData, { timeoutMs: 90000 });
+      
+      if (!res?.success || !res?.data?._id) {
+        throw new Error(res?.message || 'The category was not saved to the shared catalog.');
+      }
+      
+      const newCategory = {
+        ...categoryData,
+        ...res.data,
+        id: String(res.data._id),
+        _id: String(res.data._id),
+        createdAt: res.data.createdAt || new Date().toISOString().slice(0, 10),
+        productCount: 0
+      };
+      
+      // Replace temp category with real backend category
+      const updated = [...categories.filter(c => c.slug !== newCategory.slug && c.id !== tempCategory.id), newCategory];
+      saveStoredCategories(updated);
+      return { success: true, data: newCategory };
+    } catch (error) {
+      // Remove temp category on error
+      saveStoredCategories(categories.filter(c => c.id !== tempCategory.id));
+      throw error;
+    }
   },
 
   updateAdminCategory: async (id, updatedData) => {

@@ -208,7 +208,9 @@ export const AdminProducts = () => {
     sizes: [],
     status: 'Active',
     isBestSeller: false,
-    isFeatured: false
+    isFeatured: false,
+    imageUploading: false,
+    saving: false
   });
 
   const [brandsList, setBrandsList] = useState([]);
@@ -518,23 +520,31 @@ export const AdminProducts = () => {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    
+    // Set saving state
+    setFormData(prev => ({ ...prev, saving: true }));
+    
     if (!formData.name || !formData.sku) {
       showToast('Product name and SKU are required', 'warning');
+      setFormData(prev => ({ ...prev, saving: false }));
       return;
     }
 
     if (!formData.category || !formData.category.trim()) {
       showToast('Please select a Category', 'warning');
+      setFormData(prev => ({ ...prev, saving: false }));
       return;
     }
 
     if (!formData.brand || !formData.brand.trim()) {
       showToast('Please select a Brand / Manufacturer', 'warning');
+      setFormData(prev => ({ ...prev, saving: false }));
       return;
     }
 
     if (!formData.image || !formData.image.trim()) {
       showToast('Product image is required - Please upload an image', 'warning');
+      setFormData(prev => ({ ...prev, saving: false }));
       return;
     }
 
@@ -560,6 +570,9 @@ export const AdminProducts = () => {
         salePrice: offerPrice < regularPrice ? offerPrice : null,
         images: formValues.image ? [formValues.image] : [],
       };
+      
+      console.log('Saving product data:', productData);
+      
       if (editingProduct) {
         const targetId = editingProduct.id || editingProduct._id;
         const updatedData = { ...productData, slug: slugify(formData.name) };
@@ -576,12 +589,18 @@ export const AdminProducts = () => {
           slug: slugify(formData.name),
           createdAt: new Date().toISOString().slice(0, 10)
         };
+        console.log('Creating new product:', newProd);
         const savedProduct = await productService.createAdminProduct(newProd);
+        console.log('Product saved successfully:', savedProduct);
         setProducts(prev => [savedProduct.data, ...prev]);
         showToast('New product added to catalogue and saved!', 'success');
       }
+      
+      setFormData(prev => ({ ...prev, saving: false }));
       setModalOpen(false);
     } catch (err) {
+      console.error('Product save error:', err);
+      setFormData(prev => ({ ...prev, saving: false }));
       showToast(`Product could not be saved: ${err.message}`, 'error');
     }
   };
@@ -1558,13 +1577,18 @@ export const AdminProducts = () => {
                 </button>
                 <button
                   type="submit"
-                  disabled={formData.imageUploading}
+                  disabled={formData.imageUploading || formData.saving}
                   className="px-6 py-2.5 bg-gradient-to-r from-brandOrange-500 to-amber-500 hover:from-brandOrange-600 hover:to-amber-600 text-white font-black rounded-xl shadow-md shadow-brandOrange-500/25 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                 >
                   {formData.imageUploading ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
                       <span>Uploading Image...</span>
+                    </>
+                  ) : formData.saving ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Saving Product...</span>
                     </>
                   ) : (
                     <span>Save Product</span>
