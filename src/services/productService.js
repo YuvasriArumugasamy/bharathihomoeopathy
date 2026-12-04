@@ -509,12 +509,18 @@ export const productService = {
         createdAt: res.data.createdAt || productData.createdAt || new Date().toISOString().slice(0, 10)
       };
       
+      console.log('✅ Product saved to backend successfully:', newProduct.name);
+      
       // Replace temp product with real backend product
       saveStoredProducts([newProduct, ...current.filter(p => p.id !== tempProduct.id)]);
       return { success: true, data: newProduct };
     } catch (error) {
+      console.error('❌ Product backend save failed:', error.message);
+      
       // Remove temp product on error
       saveStoredProducts(current.filter(p => p.id !== tempProduct.id));
+      
+      // Re-throw error so UI can show notification
       throw error;
     }
   },

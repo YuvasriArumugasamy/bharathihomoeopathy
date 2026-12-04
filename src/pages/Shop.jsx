@@ -109,40 +109,41 @@ export const Shop = () => {
     setSelectedCategory(cat);
   }, [searchParams]);
 
-  const [adminCategories, setAdminCategories] = useState(() => {
-    try {
-      const raw = localStorage.getItem('admin_categories_store');
-      if (raw !== null) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) return filterLegacySeedCategories(parsed);
-      }
-    } catch {}
-    return [];
-  });
+  const [adminCategories, setAdminCategories] = useState([]);
 
   useEffect(() => {
     let cancelled = false;
-    categoryService.getCategories({ minimal: true })
+    
+    // Force load from backend (ignore localStorage for public shop)
+    categoryService.getCategories({ minimal: true, force: true })
       .then((cats) => {
         if (!cancelled && Array.isArray(cats)) {
           setAdminCategories(filterLegacySeedCategories(cats));
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        // Fallback to localStorage only if backend fails
+        try {
+          const raw = localStorage.getItem('admin_categories_store');
+          if (raw !== null) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              setAdminCategories(filterLegacySeedCategories(parsed));
+            }
+          }
+        } catch {}
+      });
 
     const handleCatSync = () => {
-      try {
-        const raw = localStorage.getItem('admin_categories_store');
-        if (raw !== null) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) {
-            setAdminCategories(filterLegacySeedCategories(parsed));
-            return;
+      categoryService.getCategories({ minimal: true, force: true })
+        .then((cats) => {
+          if (!cancelled && Array.isArray(cats)) {
+            setAdminCategories(filterLegacySeedCategories(cats));
           }
-        }
-      } catch {}
-      setAdminCategories([]);
+        })
+        .catch(() => {});
     };
+    
     window.addEventListener('drBharathiCategoriesUpdated', handleCatSync);
     window.addEventListener('storage', handleCatSync);
 

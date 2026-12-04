@@ -103,8 +103,8 @@ export const categoryService = {
     // Create temporary local category immediately for instant UI update
     const tempCategory = {
       ...categoryData,
-      id: 'temp-' + Date.now(),
-      _id: 'temp-' + Date.now(),
+      id: categoryData.id || 'temp-' + Date.now(),
+      _id: categoryData._id || 'temp-' + Date.now(),
       createdAt: new Date().toISOString().slice(0, 10),
       productCount: 0,
       _syncing: true // Flag to show it's being saved to backend
@@ -134,10 +134,16 @@ export const categoryService = {
       // Replace temp category with real backend category
       const updated = [...categories.filter(c => c.slug !== newCategory.slug && c.id !== tempCategory.id), newCategory];
       saveStoredCategories(updated);
+      
+      console.log('✅ Category saved to backend successfully:', newCategory.name);
       return { success: true, data: newCategory };
     } catch (error) {
+      console.error('❌ Category backend save failed:', error.message);
+      
       // Remove temp category on error
       saveStoredCategories(categories.filter(c => c.id !== tempCategory.id));
+      
+      // Re-throw error so AdminCategories can show toast notification
       throw error;
     }
   },
