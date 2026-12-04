@@ -56,7 +56,7 @@ export const initFirebase = async () => {
     
     admin.initializeApp({
       credential: admin.credential.cert(serviceAccountObj),
-      storageBucket: process.env.FIREBASE_STORAGE_BUCKET || 'bharathi-homoeopathy-clinic.firebasestorage.app',
+      storageBucket: process.env.FIREBASE_STORAGE_BUCKET || 'bharathi-homoeopathy-clinic.appspot.com',
     });
     initialized = true;
     console.log('✅ Firebase Admin SDK initialized for push notifications');
