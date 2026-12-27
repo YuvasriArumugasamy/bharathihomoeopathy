@@ -142,8 +142,22 @@ export const AdminOrders = () => {
     };
   }, []);
 
+  const isPaidOrCodOrder = (o) => {
+    const payStatus = String(o?.paymentStatus || '').trim().toLowerCase();
+    const payMethod = String(o?.paymentMethod || '').trim().toLowerCase();
+    return payStatus === 'paid' || payMethod === 'cod';
+  };
+  const confirmedOrders = orders.filter(isPaidOrCodOrder);
+  const unpaidOrders = orders.filter((o) => !isPaidOrCodOrder(o));
+
   const filteredOrders = orders.filter((o) => {
-    if (selectedStatus !== 'All' && o.orderStatus !== selectedStatus) return false;
+    const paidOrCod = isPaidOrCodOrder(o);
+    if (selectedStatus === 'Unpaid / Failed') {
+      if (paidOrCod) return false;
+    } else {
+      if (!paidOrCod) return false;
+      if (selectedStatus !== 'All' && o.orderStatus !== selectedStatus) return false;
+    }
     if (search.trim()) {
       const q = search.toLowerCase();
       return (o.orderId || o.orderNumber || '').toLowerCase().includes(q) || 
@@ -265,10 +279,10 @@ export const AdminOrders = () => {
     showToast(`Copied Order ID: ${id}`, 'info');
   };
 
-  const totalRevenue = orders.reduce((sum, o) => sum + (o.total || 0), 0);
-  const pendingCount = orders.filter(o => o.orderStatus === 'Pending').length;
-  const shippedCount = orders.filter(o => o.orderStatus === 'Shipped').length;
-  const deliveredCount = orders.filter(o => o.orderStatus === 'Delivered').length;
+  const totalRevenue = confirmedOrders.reduce((sum, o) => sum + (o.total || 0), 0);
+  const pendingCount = confirmedOrders.filter(o => o.orderStatus === 'Pending').length;
+  const shippedCount = confirmedOrders.filter(o => o.orderStatus === 'Shipped').length;
+  const deliveredCount = confirmedOrders.filter(o => o.orderStatus === 'Delivered').length;
 
   const handleExportOrders = () => {
     const columns = [
@@ -374,7 +388,7 @@ export const AdminOrders = () => {
         <div className="bg-white/95 backdrop-blur-sm p-5 rounded-2xl border border-sky-200/80 shadow-sm flex items-center justify-between">
           <div>
             <div className="text-[10px] font-black uppercase tracking-wider text-slate-400">Total Active</div>
-            <div className="text-2xl font-black text-slate-900 font-display mt-0.5">{orders.length}</div>
+            <div className="text-2xl font-black text-slate-900 font-display mt-0.5">{confirmedOrders.length}</div>
           </div>
           <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 border border-sky-200/60 flex items-center justify-center shadow-xs">
             <ShoppingBag className="w-5 h-5" />
@@ -401,7 +415,7 @@ export const AdminOrders = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto text-xs">
-          {['All', 'Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'].map((st) => (
+          {['All', 'Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Unpaid / Failed'].map((st) => (
             <button
               key={st}
               onClick={() => setSelectedStatus(st)}
@@ -411,7 +425,7 @@ export const AdminOrders = () => {
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
-              {st}
+              {st}{st === 'Unpaid / Failed' && unpaidOrders.length > 0 ? ` (${unpaidOrders.length})` : ''}
             </button>
           ))}
           <button
