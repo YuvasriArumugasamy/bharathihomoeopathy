@@ -49,7 +49,8 @@ export function useFCM() {
 
         unsubscribe?.();
         unsubscribe = onMessage(messaging, async (payload) => {
-          const { title, body } = payload.notification || {};
+          const title = payload.notification?.title || payload.data?.title;
+          const body = payload.notification?.body || payload.data?.body || payload.data?.message;
           try {
             await registration.showNotification(title || "Dr. Bharathi's Homeo Care", {
               body: body || 'A new enquiry, appointment, or order has arrived.',

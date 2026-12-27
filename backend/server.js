@@ -2,6 +2,7 @@
 import express from 'express';
 import dotenv from 'dotenv';
 import cors from 'cors';
+import mongoose from 'mongoose';
 import { connectDB } from './config/db.js';
 import { initFirebase } from './config/firebase.js';
 import { errorHandler } from './middleware/errorMiddleware.js';
@@ -54,6 +55,7 @@ const normalizeOrigin = (value) => {
 const allowedOrigins = new Set([
   ...(process.env.CLIENT_URL || '').split(',').map(normalizeOrigin).filter(Boolean),
   'http://localhost:5173',
+  'http://127.0.0.1:5173',
   'https://bharathihomoeopathy.vercel.app',
   'https://bharathihomeopathy.vercel.app',
   'https://bharathihomeopathy.com',
@@ -68,7 +70,9 @@ const corsOptions = {
   origin: (origin, callback) => {
     // Requests without Origin are server-to-server or same-origin requests.
     if (!origin || allowedOrigins.has(normalizeOrigin(origin))) return callback(null, true);
-    return callback(new Error(`Origin ${origin} is not allowed by CORS`));
+    const err = new Error(`Origin ${origin} is not allowed by CORS`);
+    err.statusCode = 403;
+    return callback(err);
   },
   credentials: true
 };
@@ -91,9 +95,13 @@ app.get('/', (_req, res) => {
 
 // Health Check API
 app.get('/api/health', (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "Dr. Bharathi's Homeo Care API is running healthy",
+  const dbReady = mongoose.connection.readyState === 1;
+  res.status(dbReady ? 200 : 503).json({
+    success: dbReady,
+    message: dbReady
+      ? "Dr. Bharathi's Homeo Care API is running healthy"
+      : 'Database connection is unavailable',
+    database: dbReady ? 'connected' : 'disconnected',
     timestamp: new Date().toISOString()
   });
 });

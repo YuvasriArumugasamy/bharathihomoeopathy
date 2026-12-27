@@ -7,7 +7,8 @@ export const getCustomers = async (req, res, next) => {
       filter.status = req.query.status;
     }
     if (req.query.search) {
-      const regex = new RegExp(req.query.search, 'i');
+      const escapedSearch = String(req.query.search).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(escapedSearch, 'i');
       filter.$or = [
         { firstName: regex },
         { lastName: regex },
@@ -52,6 +53,15 @@ export const createOrUpdateCustomer = async (req, res, next) => {
     let customer = await Customer.findOne({ $or: query });
 
     if (customer) {
+      const isAdmin = req.user?.role === 'admin';
+      const isOwner = customer.user && req.user && customer.user.toString() === req.user._id.toString();
+      if (!isAdmin && !isOwner) {
+        return res.status(200).json({
+          success: true,
+          message: 'Customer record already exists',
+          data: { _id: customer._id, customerId: customer.customerId }
+        });
+      }
       customer.firstName = firstName || customer.firstName;
       customer.lastName = lastName || customer.lastName;
       customer.city = city || customer.city;
@@ -94,7 +104,7 @@ export const updateCustomerStatus = async (req, res, next) => {
     const customer = await Customer.findOneAndUpdate(
       query,
       { status },
-      { new: true }
+      { new: true, runValidators: true }
     );
 
     if (!customer) {

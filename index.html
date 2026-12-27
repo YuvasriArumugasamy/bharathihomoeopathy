@@ -34,7 +34,7 @@
             try {
               if (rawUser) {
                 var u = JSON.parse(rawUser);
-                if (u && (u.role === 'admin' || (u.email && u.email.toLowerCase().includes('admin')))) {
+                if (u && u.role === 'admin') {
                   isUserAdmin = true;
                 }
               }

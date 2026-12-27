@@ -45,8 +45,12 @@ class ApiClient {
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        if (isCurrentAdminPath && response.status === 401 && endpoint !== '/auth/login') {
-          authStorage.clearAdminAuth();
+        if (response.status === 401 && endpoint !== '/auth/login') {
+          if (isCurrentAdminPath) {
+            authStorage.clearAdminAuth();
+          } else {
+            authStorage.clearPatientAuth();
+          }
         }
         const error = new Error(data.message || `Request failed with status ${response.status}`);
         error.status = response.status;

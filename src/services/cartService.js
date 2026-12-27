@@ -12,7 +12,7 @@ export const cartService = {
 
   addToCart: async (productId, quantity = 1) => {
     try {
-      const res = await api.post('/cart/items', { productId, quantity });
+      const res = await api.post('/cart/add', { productId, quantity });
       return res;
     } catch (err) {
       throw err;
@@ -39,7 +39,7 @@ export const cartService = {
 
   clearCart: async () => {
     try {
-      const res = await api.delete('/cart');
+      const res = await api.delete('/cart/clear');
       return res;
     } catch (err) {
       throw err;

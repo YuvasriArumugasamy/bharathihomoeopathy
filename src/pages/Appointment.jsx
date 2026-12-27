@@ -259,7 +259,7 @@ export const Appointment = () => {
                 {/* Name & Phone */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
                   <div>
-                    <label className="block text-[11px] font-black text-slate-900 uppercase tracking-wider mb-2.5">
+                    <label htmlFor="appointment-full-name" className="block text-[11px] font-black text-slate-900 uppercase tracking-wider mb-2.5">
                       Full Name <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative group/input">
@@ -268,6 +268,7 @@ export const Appointment = () => {
                       </div>
                       <input
                         type="text"
+                        id="appointment-full-name"
                         required
                         placeholder="Enter your full name"
                         value={formData.fullName}
@@ -278,11 +279,12 @@ export const Appointment = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-black text-slate-900 uppercase tracking-wider mb-2.5">
+                    <label htmlFor="appointment-phone" className="block text-[11px] font-black text-slate-900 uppercase tracking-wider mb-2.5">
                       Mobile Number <span className="text-rose-500">*</span>
                     </label>
                     <CustomPhoneInput
                       country="in"
+                      id="appointment-phone"
                       value={formData.phone}
                       onChange={(phone) => setFormData({ ...formData, phone })}
                       placeholder="Enter your mobile number"
@@ -294,7 +296,7 @@ export const Appointment = () => {
                 {/* Email & Date */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
                   <div>
-                    <label className="block text-[11px] font-black text-slate-900 uppercase tracking-wider mb-2.5">
+                    <label htmlFor="appointment-email" className="block text-[11px] font-black text-slate-900 uppercase tracking-wider mb-2.5">
                       Email Address
                     </label>
                     <div className="relative group/input">
@@ -303,6 +305,7 @@ export const Appointment = () => {
                       </div>
                       <input
                         type="email"
+                        id="appointment-email"
                         placeholder="Enter your email address"
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -312,7 +315,7 @@ export const Appointment = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-black text-slate-900 uppercase tracking-wider mb-2.5">
+                    <label htmlFor="appointment-date" className="block text-[11px] font-black text-slate-900 uppercase tracking-wider mb-2.5">
                       Date <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative group/input">
@@ -321,6 +324,7 @@ export const Appointment = () => {
                       </div>
                       <input
                         type="date"
+                        id="appointment-date"
                         required
                         min={new Date().toISOString().slice(0, 10)}
                         value={formData.date}
@@ -334,7 +338,7 @@ export const Appointment = () => {
                 {/* Time & Department Row */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
                   <div>
-                    <label className="block text-[11px] font-black text-slate-900 uppercase tracking-wider mb-2.5">
+                    <label htmlFor="appointment-time" className="block text-[11px] font-black text-slate-900 uppercase tracking-wider mb-2.5">
                       Preferred Time <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative group/input">
@@ -342,6 +346,7 @@ export const Appointment = () => {
                         <Clock className="w-4 h-4" />
                       </div>
                       <select
+                        id="appointment-time"
                         value={formData.time}
                         onChange={(e) => setFormData({ ...formData, time: e.target.value })}
                         className="w-full pl-12 pr-9 py-3.5 bg-white border border-slate-200/90 rounded-2xl focus:outline-none focus:border-brandOrange-500 focus:ring-4 focus:ring-brandOrange-500/10 appearance-none transition-all duration-300 text-xs sm:text-[13px] text-slate-900 font-bold shadow-2xs hover:border-slate-300 cursor-pointer"
@@ -353,7 +358,7 @@ export const Appointment = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-black text-slate-900 uppercase tracking-wider mb-2.5">
+                    <label htmlFor="appointment-department" className="block text-[11px] font-black text-slate-900 uppercase tracking-wider mb-2.5">
                       Select Department / Concern <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative group/input">
@@ -361,6 +366,7 @@ export const Appointment = () => {
                         <Leaf className="w-4 h-4" />
                       </div>
                       <select
+                        id="appointment-department"
                         value={formData.concern}
                         onChange={(e) => setFormData({ ...formData, concern: e.target.value })}
                         className="w-full pl-12 pr-9 py-3.5 bg-white border border-slate-200/90 rounded-2xl focus:outline-none focus:border-brandOrange-500 focus:ring-4 focus:ring-brandOrange-500/10 appearance-none transition-all duration-300 text-xs sm:text-[13px] text-slate-900 font-bold shadow-2xs hover:border-slate-300 cursor-pointer"
@@ -374,12 +380,13 @@ export const Appointment = () => {
 
                 {/* Description */}
                 <div>
-                  <label className="block text-[11px] font-black text-slate-900 uppercase tracking-wider mb-2.5">
+                  <label htmlFor="appointment-description" className="block text-[11px] font-black text-slate-900 uppercase tracking-wider mb-2.5">
                     Briefly describe your health concern <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative group/input">
                     <textarea
                       rows={4}
+                      id="appointment-description"
                       required
                       placeholder="Write your symptoms or health concern..."
                       value={formData.description}
@@ -400,11 +407,12 @@ export const Appointment = () => {
                   </div>
 
                   {!formData.attachment ? (
-                    <label className="flex flex-col items-center justify-center p-4 border border-dashed border-slate-200 rounded-xl bg-white hover:bg-orange-50/40 cursor-pointer transition-all group">
+                    <label htmlFor="appointment-attachment" className="flex flex-col items-center justify-center p-4 border border-dashed border-slate-200 rounded-xl bg-white hover:bg-orange-50/40 cursor-pointer transition-all group">
                       <Upload className="w-6 h-6 text-slate-400 group-hover:text-brandOrange-600 transition-colors mb-1.5" />
                       <span className="text-xs font-bold text-slate-700 group-hover:text-brandOrange-600 text-center">Click to upload skin allergy photo, previous prescription, or lab report</span>
                       <span className="text-[10px] text-slate-400 mt-0.5">Helps Dr. Bharathi review your case in advance</span>
                       <input 
+                        id="appointment-attachment"
                         type="file" 
                         accept="image/*,.pdf" 
                         onChange={handleFileChange} 
@@ -446,6 +454,7 @@ export const Appointment = () => {
                 <div className="pt-2">
                   <label className="flex items-center gap-2 text-xs text-slate-600 font-medium cursor-pointer">
                     <input
+                      id="appointment-terms"
                       type="checkbox"
                       checked={formData.agreed}
                       onChange={(e) => setFormData({ ...formData, agreed: e.target.checked })}

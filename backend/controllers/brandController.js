@@ -66,7 +66,12 @@ export const updateBrand = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Brand not found' });
     }
 
-    const updated = await Brand.findOneAndUpdate(query, req.body, { new: true, runValidators: true });
+    const allowedFields = ['name', 'slug', 'description', 'image', 'logo', 'status', 'isActive', 'sortOrder'];
+    const updates = {};
+    for (const key of allowedFields) {
+      if (req.body[key] !== undefined) updates[key] = req.body[key];
+    }
+    const updated = await Brand.findOneAndUpdate(query, updates, { new: true, runValidators: true });
     res.status(200).json({
       success: true,
       message: 'Brand updated successfully',

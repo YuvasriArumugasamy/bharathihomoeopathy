@@ -134,7 +134,7 @@ export const MobileBottomBar = () => {
                   <span className="absolute -top-0.5 w-1 h-1 rounded-full bg-brandOrange-500 animate-pulse"></span>
                 )}
                 {item.isCart && (
-                  <span className="absolute -top-1.5 -right-2 w-3.5 h-3.5 bg-brandOrange-500 text-white font-extrabold text-[8px] rounded-full flex items-center justify-center shadow-sm animate-bounce">
+                  <span className="absolute -top-1.5 -right-2 w-3.5 h-3.5 bg-orange-800 text-white font-extrabold text-[8px] rounded-full flex items-center justify-center shadow-sm animate-bounce" aria-label={`${totalItems} items in cart`}>
                     {totalItems}
                   </span>
                 )}

@@ -4,19 +4,15 @@ import { sendEventNotification } from './notificationController.js';
 export const createAppointment = async (req, res, next) => {
   try {
     const {
-      appointmentId,
       patient,
       concern,
       doctor = 'Dr. Bharathi (Homeopathic Doctor)',
       consultationMode = 'In-Clinic',
       date,
       time,
-      status = 'Pending',
       notes = '',
       attachment = '',
-      attachmentName = '',
-      userEmail,
-      userId
+      attachmentName = ''
     } = req.body;
 
     if (!patient || !patient.name || !patient.phone) {
@@ -27,20 +23,21 @@ export const createAppointment = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Concern, date, and time slot are required.' });
     }
 
-    const uniqueAppointmentId = appointmentId || `APT-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.floor(100 + Math.random() * 900)}`;
+    const isAdmin = req.user?.role === 'admin';
+    const uniqueAppointmentId = `APT-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.floor(100 + Math.random() * 900)}`;
 
     const newAppointment = await Appointment.create({
       appointmentId: uniqueAppointmentId,
       user: req.user ? req.user._id : null,
-      userId: userId || (req.user ? req.user._id.toString() : ''),
-      userEmail: userEmail || patient.email || (req.user ? req.user.email : ''),
+      userId: req.user ? req.user._id.toString() : '',
+      userEmail: req.user ? String(req.user.email || '').trim().toLowerCase() : String(patient.email || '').trim().toLowerCase(),
       patient,
       concern,
       doctor,
       consultationMode,
       date,
       time,
-      status,
+      status: isAdmin && req.body.status ? req.body.status : 'Pending',
       notes,
       attachment,
       attachmentName
@@ -71,25 +68,20 @@ export const createAppointment = async (req, res, next) => {
 
 export const getMyAppointments = async (req, res, next) => {
   try {
-    const query = {};
-    if (req.user) {
-      query.$or = [
-        { user: req.user._id },
-        { userId: req.user._id.toString() },
-        { userEmail: (req.user.email || '').toLowerCase() },
-        { 'patient.email': (req.user.email || '').toLowerCase() }
-      ];
-    } else if (req.query.email) {
-      const email = req.query.email.trim().toLowerCase();
-      query.$or = [
-        { userEmail: email },
-        { 'patient.email': email }
-      ];
-    } else {
-      return res.status(200).json({ success: true, data: [] });
+    if (!req.user) {
+      return res.status(401).json({ success: false, message: 'Authentication required to view appointments.' });
     }
 
-    const appointments = await Appointment.find(query).sort({ createdAt: -1 });
+    const userEmail = (req.user.email || '').trim().toLowerCase();
+    const query = {
+      $or: [
+        { user: req.user._id },
+        { userId: req.user._id.toString() },
+        ...(userEmail ? [{ userEmail }, { 'patient.email': userEmail }] : [])
+      ]
+    };
+
+    const appointments = await Appointment.find(query).sort({ createdAt: -1 }).limit(100);
     res.status(200).json({
       success: true,
       data: appointments
@@ -127,7 +119,7 @@ export const updateAppointmentStatus = async (req, res, next) => {
     const appointment = await Appointment.findOneAndUpdate(
       query,
       { status },
-      { new: true }
+      { new: true, runValidators: true }
     );
 
     if (!appointment) {

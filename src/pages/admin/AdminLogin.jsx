@@ -58,14 +58,7 @@ export const AdminLogin = () => {
       return;
     }
 
-    // 3. Strict Password validation
-    if (password !== 'admin123') {
-      setFormError('Incorrect Admin Password. Access Denied.');
-      showToast('Incorrect Admin Password. Access Denied.', 'error');
-      return;
-    }
-
-    // 4. Submit to Auth Provider
+    // Authenticate against the backend; never embed administrator passwords in client code.
     setLoading(true);
     try {
       const res = await login(cleanUsername, password, { isAdminLogin: true });
@@ -131,13 +124,14 @@ export const AdminLogin = () => {
 
             {/* USERNAME FIELD */}
             <div>
-              <label className="block text-amber-600 font-extrabold text-[11px] tracking-widest uppercase mb-1.5">
+              <label htmlFor="admin-username" className="block text-amber-700 font-extrabold text-[11px] tracking-widest uppercase mb-1.5">
                 Username
               </label>
               <div className="relative flex items-center">
                 <User className="w-4 h-4 absolute left-3.5 text-slate-400 pointer-events-none" />
                 <input
                   type="text"
+                  id="admin-username"
                   value={username}
                   onChange={(e) => {
                     setUsername(e.target.value);
@@ -153,13 +147,14 @@ export const AdminLogin = () => {
 
             {/* PASSWORD FIELD */}
             <div>
-              <label className="block text-amber-600 font-extrabold text-[11px] tracking-widest uppercase mb-1.5">
+              <label htmlFor="admin-password" className="block text-amber-700 font-extrabold text-[11px] tracking-widest uppercase mb-1.5">
                 Password
               </label>
               <div className="relative flex items-center">
                 <Lock className="w-4 h-4 absolute left-3.5 text-slate-400 pointer-events-none" />
                 <input
                   type={showPassword ? 'text' : 'password'}
+                  id="admin-password"
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
@@ -173,6 +168,8 @@ export const AdminLogin = () => {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
                   className="absolute right-3.5 text-slate-400 hover:text-amber-400 transition"
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -185,7 +182,7 @@ export const AdminLogin = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#ff4d29] via-[#ff7300] to-[#ffa200] hover:from-[#ff3810] hover:to-[#ff9100] text-white font-black text-sm sm:text-base tracking-wide shadow-[0_6px_25px_rgba(255,77,41,0.45)] hover:shadow-[0_8px_30px_rgba(255,77,41,0.6)] transition-all duration-300 active:scale-[0.98] flex items-center justify-center gap-2.5 cursor-pointer border border-white/20 disabled:opacity-70"
+                className="w-full py-3.5 px-6 rounded-2xl bg-[#9a3412] hover:bg-[#7c2d12] text-white font-black text-sm sm:text-base tracking-wide shadow-[0_6px_25px_rgba(124,45,18,0.35)] hover:shadow-[0_8px_30px_rgba(124,45,18,0.45)] transition-all duration-300 active:scale-[0.98] flex items-center justify-center gap-2.5 cursor-pointer border border-white/20 disabled:opacity-70"
               >
                 {loading ? (
                   <span className="flex items-center gap-2.5">

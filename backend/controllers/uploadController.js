@@ -13,7 +13,19 @@ export const uploadImage = async (req, res, next) => {
       });
     }
 
-    const { image, filename, folder = 'products' } = req.body;
+    const { image, filename, folder = 'products', contentType = 'image/jpeg' } = req.body;
+
+    const ALLOWED_FOLDERS = new Set(['products', 'blogs', 'categories', 'brands', 'prescriptions', 'general']);
+    const safeFolder = String(folder || 'products').trim();
+    if (!ALLOWED_FOLDERS.has(safeFolder)) {
+      return res.status(400).json({ success: false, message: 'Invalid upload folder.' });
+    }
+
+    const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+    const safeContentType = String(contentType || 'image/jpeg').trim().toLowerCase();
+    if (!ALLOWED_MIME_TYPES.has(safeContentType)) {
+      return res.status(400).json({ success: false, message: 'Unsupported image content type. Allowed: JPEG, PNG, WebP, GIF.' });
+    }
 
     // Check if Firebase Admin is initialized
     if (!admin) {
@@ -24,16 +36,19 @@ export const uploadImage = async (req, res, next) => {
     }
 
     // Convert base64 to buffer
-    const base64Data = image.replace(/^data:image\/\w+;base64,/, '');
+    const base64Data = String(image).replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
     const buffer = Buffer.from(base64Data, 'base64');
+    if (!buffer.length || buffer.length > 5 * 1024 * 1024) {
+      return res.status(400).json({ success: false, message: 'Image must be non-empty and under 5 MB.' });
+    }
 
     // Get storage bucket
     const bucket = admin.storage().bucket();
     
     // Generate unique filename
     const timestamp = Date.now();
-    const sanitizedFilename = filename.replace(/[^a-zA-Z0-9.]/g, '_');
-    const path = `${folder}/${timestamp}_${sanitizedFilename}`;
+    const sanitizedFilename = filename.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const path = `${safeFolder}/${timestamp}_${sanitizedFilename}`;
 
     // Create file reference
     const file = bucket.file(path);
@@ -41,7 +56,7 @@ export const uploadImage = async (req, res, next) => {
     // Upload file
     await file.save(buffer, {
       metadata: {
-        contentType: req.body.contentType || 'image/jpeg',
+        contentType: safeContentType,
         cacheControl: 'public, max-age=31536000',
       },
       public: true, // Make file publicly accessible

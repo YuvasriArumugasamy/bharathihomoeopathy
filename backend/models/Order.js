@@ -87,11 +87,13 @@ const orderSchema = new mongoose.Schema({
   },
   paymentStatus: {
     type: String,
+    enum: ['pending', 'paid', 'failed', 'refunded'],
     default: 'pending',
     index: true
   },
   orderStatus: {
     type: String,
+    enum: ['pending', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'],
     default: 'pending',
     index: true
   },
@@ -101,7 +103,8 @@ const orderSchema = new mongoose.Schema({
   },
   razorpayOrderId: {
     type: String,
-    default: ''
+    default: '',
+    index: true
   },
   razorpayPaymentId: {
     type: String,

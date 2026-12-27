@@ -40,12 +40,13 @@ export const AdminCustomers = () => {
   // Computed metrics
   const totalPatients = Array.isArray(customers) ? customers.filter(Boolean).length : 0;
   const activePatients = Array.isArray(customers) ? customers.filter(c => c && c.status === 'Active').length : 0;
-  const blockedPatients = Array.isArray(customers) ? customers.filter(c => c && c.status === 'Blocked').length : 0;
+  const blockedPatients = Array.isArray(customers) ? customers.filter(c => c && (c.status === 'Blocked' || c.status === 'Inactive')).length : 0;
   const totalLifetimeRevenue = Array.isArray(customers) ? customers.reduce((sum, c) => sum + (Number(c?.totalSpent) || 0), 0) : 0;
 
   const filtered = customers.filter(c => {
     if (!c) return false;
-    const matchesStatus = statusFilter === 'All' || c.status === statusFilter;
+    const matchesStatus = statusFilter === 'All'
+      || (statusFilter === 'Blocked' ? (c.status === 'Blocked' || c.status === 'Inactive') : c.status === statusFilter);
     const q = search.toLowerCase().trim();
     const fullName = `${c.firstName || ''} ${c.lastName || ''}`.trim() || c.name || '';
     const email = (c.email || '').toLowerCase();
@@ -62,7 +63,7 @@ export const AdminCustomers = () => {
   });
 
   const handleToggleBlock = (customer) => {
-    const newStatus = customer.status === 'Active' ? 'Blocked' : 'Active';
+    const newStatus = customer.status === 'Active' ? 'Inactive' : 'Active';
     customerService.toggleBlockCustomer(customer.id || customer._id);
     setCustomers(prev => prev.map(c => (c.id === customer.id || c._id === customer.id) ? { ...c, status: newStatus } : c));
     if (selectedCustomer && (selectedCustomer.id === customer.id || selectedCustomer._id === customer.id)) {

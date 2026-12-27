@@ -37,7 +37,7 @@ const normalizeProductPayload = async (body, existingProduct = null) => {
       : {
           isActive: true,
           $or: [
-            { name: { $regex: new RegExp(`^${payload.category.trim()}$`, 'i') } },
+            { name: { $regex: new RegExp(`^${payload.category.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') } },
             { slug: payload.category.toLowerCase().replace(/[\s\W-]+/g, '-') }
           ]
         };
@@ -104,7 +104,7 @@ export const getProducts = async (req, res, next) => {
     const query = { isActive: true };
 
     if (req.query.search) {
-      const q = req.query.search.trim();
+      const q = String(req.query.search).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       query.$or = [
         { name: { $regex: q, $options: 'i' } },
         { shortDescription: { $regex: q, $options: 'i' } },
@@ -242,7 +242,9 @@ export const getProductBySlug = async (req, res, next) => {
 export const getProductById = async (req, res, next) => {
   try {
     const isMongoId = /^[0-9a-fA-F]{24}$/.test(req.params.id);
-    const query = isMongoId ? { _id: req.params.id } : { $or: [{ sku: req.params.id }, { slug: req.params.id }] };
+    const baseQuery = isMongoId ? { _id: req.params.id } : { $or: [{ sku: req.params.id }, { slug: req.params.id }] };
+    const isAdmin = req.user?.role === 'admin';
+    const query = isAdmin ? baseQuery : { ...baseQuery, isActive: true };
     const product = await Product.findOne(query).populate('category', 'name slug');
     if (!product) {
       return res.status(404).json({ success: false, message: 'Product not found' });
@@ -269,7 +271,7 @@ export const getAdminProducts = async (req, res, next) => {
     if (req.query.status === 'inactive') query.isActive = false;
 
     if (req.query.search) {
-      const q = req.query.search.trim();
+      const q = String(req.query.search).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       query.$or = [
         { name: { $regex: q, $options: 'i' } },
         { sku: { $regex: q, $options: 'i' } }

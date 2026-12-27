@@ -30,14 +30,15 @@ export const AuthProvider = ({ children }) => {
   };
 
   useEffect(() => {
-    // Remove legacy fake sessions created by older production builds. They are
-    // not server-issued credentials and must not keep customers signed in.
-    if (!isLocalDevelopment()) {
-      const token = authStorage.getPatientToken();
-      if (token?.startsWith('patient_token_') || token?.startsWith('patient_jwt_google_')) {
-        authStorage.clearPatientAuth();
-        setPatientUser(null);
-      }
+    // Remove legacy/fake client-only sessions. They are not server-issued
+    // credentials and must not keep customers signed in.
+    const token = authStorage.getPatientToken();
+    if (
+      token?.startsWith('google_oauth_token_') ||
+      (!isLocalDevelopment() && (token?.startsWith('patient_token_') || token?.startsWith('patient_jwt_google_')))
+    ) {
+      authStorage.clearPatientAuth();
+      setPatientUser(null);
     }
 
     const syncAuth = () => {
@@ -58,7 +59,7 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password, options = {}) => {
     setLoading(true);
     try {
-      const isTryingAdmin = options.isAdminLogin || email.toLowerCase().includes('admin') || isCurrentPathAdmin();
+      const isTryingAdmin = Boolean(options.isAdminLogin) || isCurrentPathAdmin();
       let adminBackendError = null;
 
       // Check if backend API is reachable

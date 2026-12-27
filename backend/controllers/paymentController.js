@@ -41,24 +41,29 @@ export const createRazorpayOrder = async (req, res, next) => {
     const { isValid, errors } = validateCreatePaymentOrder(req.body);
     if (!isValid) return res.status(400).json({ success: false, message: errors.join(', ') });
 
-    const { orderId, amount, currency = 'INR', receipt } = req.body;
-    let amountInPaise = 0;
-    let orderNumber = receipt || `dhc_${Date.now()}`;
-    let existingOrder = null;
-
-    if (orderId) {
-      existingOrder = await Order.findById(orderId);
-      if (!existingOrder) {
-        return res.status(404).json({ success: false, message: 'Order not found' });
-      }
-      if (existingOrder.paymentStatus === 'paid') {
-        return res.status(400).json({ success: false, message: 'Order is already paid' });
-      }
-      amountInPaise = Math.round(existingOrder.totalAmount * 100);
-      orderNumber = existingOrder.orderNumber;
-    } else {
-      amountInPaise = Math.round(Number(amount));
+    const { orderId } = req.body;
+    if (!orderId) {
+      return res.status(400).json({ success: false, message: 'Order ID is required to initiate payment' });
     }
+
+    const existingOrder = await Order.findById(orderId);
+    if (!existingOrder) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+
+    // Verify order ownership unless the caller is an admin.
+    const isAdmin = req.user?.role === 'admin';
+    if (!isAdmin && existingOrder.user && existingOrder.user.toString() !== req.user?._id?.toString()) {
+      return res.status(403).json({ success: false, message: 'Not authorized to pay for this order' });
+    }
+
+    if (existingOrder.paymentStatus === 'paid') {
+      return res.status(400).json({ success: false, message: 'Order is already paid' });
+    }
+
+    const amountInPaise = Math.round(existingOrder.totalAmount * 100);
+    const orderNumber = existingOrder.orderNumber;
+    const enforcedCurrency = 'INR';
 
     if (amountInPaise < 100) {
       return res.status(400).json({ success: false, message: 'Payment amount must be at least ₹1.00' });
@@ -66,26 +71,24 @@ export const createRazorpayOrder = async (req, res, next) => {
 
     const options = {
       amount: amountInPaise,
-      currency: currency || 'INR',
+      currency: enforcedCurrency,
       receipt: String(orderNumber).slice(0, 40),
       payment_capture: 1
     };
 
     const rzpOrder = await razorpayInstance.orders.create(options);
 
-    // Save payment record if order exists
-    if (existingOrder) {
-      await Payment.create({
-        order: existingOrder._id,
-        user: req.user ? req.user._id : existingOrder.user || undefined,
-        razorpayOrderId: rzpOrder.id,
-        amount: existingOrder.totalAmount,
-        currency: currency || 'INR',
-        status: 'created'
-      });
-      existingOrder.razorpayOrderId = rzpOrder.id;
-      await existingOrder.save();
-    }
+    // Save payment record
+    await Payment.create({
+      order: existingOrder._id,
+      user: req.user ? req.user._id : existingOrder.user || undefined,
+      razorpayOrderId: rzpOrder.id,
+      amount: existingOrder.totalAmount,
+      currency: enforcedCurrency,
+      status: 'created'
+    });
+    existingOrder.razorpayOrderId = rzpOrder.id;
+    await existingOrder.save();
 
     res.status(200).json({
       success: true,
@@ -123,7 +126,7 @@ export const verifyPayment = async (req, res, next) => {
         .createHmac('sha256', secret)
         .update(body.toString())
         .digest();
-      if (!/^[0-9a-f]{128}$/i.test(razorpay_signature)) {
+      if (!/^[0-9a-f]{64}$/i.test(razorpay_signature)) {
         return res.status(400).json({ success: false, message: 'Payment verification failed: Invalid signature format' });
       }
       const suppliedSignature = Buffer.from(razorpay_signature, 'hex');

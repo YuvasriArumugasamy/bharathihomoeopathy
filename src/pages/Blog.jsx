@@ -14,6 +14,7 @@ import {
   X
 } from 'lucide-react';
 import { SectionHeader } from '../components/common/SectionHeader';
+import { ScrollReveal } from '../components/common/ScrollReveal';
 import { assets } from '../assets';
 import { useToast } from '../context/ToastContext';
 import { blogService } from '../services/blogService';

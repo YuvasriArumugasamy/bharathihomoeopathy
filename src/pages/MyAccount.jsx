@@ -158,13 +158,13 @@ export const MyAccount = () => {
       if (defaultSaved) return JSON.parse(defaultSaved);
     } catch {}
     return {
-      fullName: user?.name || 'Yuvasri Arumugasamy',
-      phone: user?.phone || '9345865212',
-      addressLine1: '201-1 S.M Kovil street Vallam',
+      fullName: user?.name || '',
+      phone: user?.phone || '',
+      addressLine1: '',
       addressLine2: '',
-      city: 'Tenkasi',
-      state: 'Tamil Nadu',
-      pincode: '627811',
+      city: '',
+      state: '',
+      pincode: '',
       country: localStorage.getItem('user_country') || 'India'
     };
   });

@@ -74,7 +74,7 @@ export const CountryModal = ({ initialOpen = false }) => {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/70 backdrop-blur-md p-4 animate-in fade-in duration-300">
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-4xl flex flex-col md:flex-row overflow-hidden relative border border-slate-100 animate-in zoom-in-95 duration-300 max-h-[92vh] md:max-h-[85vh] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+      <div role="dialog" aria-modal="true" aria-labelledby="country-modal-title" className="bg-white rounded-3xl shadow-2xl w-full max-w-4xl flex flex-col md:flex-row overflow-hidden relative border border-slate-100 animate-in zoom-in-95 duration-300 max-h-[92vh] md:max-h-[85vh] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
         
         {/* Close Button */}
         <button 
@@ -107,7 +107,7 @@ export const CountryModal = ({ initialOpen = false }) => {
             </div>
 
             {/* Main Heading */}
-            <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight font-sans leading-tight">
+            <h3 id="country-modal-title" className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight font-sans leading-tight">
               Choose Your <span className="text-transparent bg-clip-text bg-gradient-to-r from-brandOrange-500 via-orange-600 to-amber-500 font-serif italic">Country</span>
             </h3>
 

@@ -31,6 +31,8 @@ const prescriptionSchema = new mongoose.Schema({
   userEmail: {
     type: String,
     default: '',
+    lowercase: true,
+    trim: true,
     index: true
   },
   date: {
@@ -48,7 +50,7 @@ const prescriptionSchema = new mongoose.Schema({
   patient: {
     name: { type: String, required: true },
     phone: { type: String, default: '' },
-    email: { type: String, default: '' },
+    email: { type: String, default: '', lowercase: true, trim: true, index: true },
     age: { type: mongoose.Schema.Types.Mixed, default: '' },
     gender: { type: String, default: 'Not specified' }
   },

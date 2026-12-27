@@ -106,9 +106,7 @@ export const createBill = async (req, res, next) => {
         name = name || product.name;
         sku = sku || product.sku || '';
         size = size || product.size || '';
-        if (!Number.isFinite(unitPrice) || unitPrice < 0) {
-          unitPrice = getEffectivePrice(product);
-        }
+        unitPrice = getEffectivePrice(product);
       }
 
       if (!name) {

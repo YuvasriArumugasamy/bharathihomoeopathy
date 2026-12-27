@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { authStorage } from '../../utils/authStorage';
 
 export const ProtectedRoute = ({ children }) => {
   const { patientUser, user, loading } = useAuth();
@@ -15,7 +16,8 @@ export const ProtectedRoute = ({ children }) => {
   }
 
   const activePatient = patientUser || (user?.role !== 'admin' ? user : null);
-  if (!activePatient) {
+  const patientToken = authStorage.getPatientToken();
+  if (!activePatient || !patientToken) {
     return <Navigate to={`/login?redirect=${encodeURIComponent(location.pathname)}`} replace />;
   }
 
@@ -34,7 +36,8 @@ export const AdminProtectedRoute = ({ children }) => {
   }
 
   const activeAdmin = adminUser || (user?.role === 'admin' ? user : null);
-  if (!activeAdmin || activeAdmin.role !== 'admin') {
+  const adminToken = authStorage.getAdminToken();
+  if (!activeAdmin || activeAdmin.role !== 'admin' || !adminToken) {
     return <Navigate to="/admin/login" replace />;
   }
 

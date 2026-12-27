@@ -15,6 +15,7 @@ const fcmTokenSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       default: null,
+      index: true,
     },
     // Guest email if known (from booking or checkout)
     email: {

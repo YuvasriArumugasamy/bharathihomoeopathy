@@ -136,7 +136,15 @@ export const googleLogin = async (req, res, next) => {
       });
     }
 
-    const { googleId, email, name, profilePicture } = verificationResult.data;
+    const { googleId, email: rawEmail, name, profilePicture, emailVerified } = verificationResult.data;
+    const email = String(rawEmail || '').trim().toLowerCase();
+
+    if (!emailVerified) {
+      return res.status(401).json({
+        success: false,
+        message: 'Google account email must be verified before signing in.'
+      });
+    }
 
     // Check if user exists
     let user = await User.findOne({ $or: [{ email }, { googleId }] });

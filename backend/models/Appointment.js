@@ -20,12 +20,14 @@ const appointmentSchema = new mongoose.Schema({
   userEmail: {
     type: String,
     default: '',
+    lowercase: true,
+    trim: true,
     index: true
   },
   patient: {
     name: { type: String, required: true },
     phone: { type: String, required: true },
-    email: { type: String, default: '' },
+    email: { type: String, default: '', lowercase: true, trim: true, index: true },
     age: { type: String, default: 'Adult' },
     gender: { type: String, default: 'Not specified' }
   },
@@ -44,7 +46,8 @@ const appointmentSchema = new mongoose.Schema({
   },
   date: {
     type: String,
-    required: true
+    required: true,
+    index: true
   },
   time: {
     type: String,

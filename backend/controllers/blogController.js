@@ -3,9 +3,10 @@ import Blog from '../models/Blog.js';
 export const getBlogs = async (req, res, next) => {
   try {
     const filter = {};
-    if (req.query.status) {
+    const isAdmin = req.user?.role === 'admin';
+    if (isAdmin && req.query.status) {
       filter.status = req.query.status;
-    } else if (!req.user || req.user.role !== 'admin') {
+    } else if (!isAdmin) {
       filter.status = 'Published';
     }
 
@@ -21,19 +22,20 @@ export const getBlogs = async (req, res, next) => {
 
 export const getBlogBySlug = async (req, res, next) => {
   try {
-    const blog = await Blog.findOne({
-      $or: [
-        { slug: req.params.slug },
-        { _id: req.params.slug.match(/^[0-9a-fA-F]{24}$/) ? req.params.slug : null }
-      ]
-    });
+    const isAdmin = req.user?.role === 'admin';
+    const isMongoId = /^[0-9a-fA-F]{24}$/.test(req.params.slug);
+    const idQuery = isMongoId ? { _id: req.params.slug } : { slug: req.params.slug };
+    const filter = isAdmin ? idQuery : { ...idQuery, status: 'Published' };
+
+    const blog = await Blog.findOneAndUpdate(
+      filter,
+      { $inc: { views: 1 } },
+      { new: true }
+    );
 
     if (!blog) {
       return res.status(404).json({ success: false, message: 'Article not found' });
     }
-
-    blog.views = (blog.views || 0) + 1;
-    await blog.save();
 
     res.status(200).json({
       success: true,
@@ -92,8 +94,13 @@ export const createBlog = async (req, res, next) => {
 export const updateBlog = async (req, res, next) => {
   try {
     const isMongoId = /^[0-9a-fA-F]{24}$/.test(req.params.id);
-    const query = isMongoId ? { _id: req.params.id } : { $or: [{ slug: req.params.id }, { id: req.params.id }] };
-    const blog = await Blog.findOneAndUpdate(query, req.body, { new: true });
+    const query = isMongoId ? { _id: req.params.id } : { slug: req.params.id };
+    const allowedFields = ['title', 'content', 'excerpt', 'category', 'tags', 'author', 'coverImage', 'readTime', 'status', 'slug'];
+    const updates = {};
+    for (const key of allowedFields) {
+      if (req.body[key] !== undefined) updates[key] = req.body[key];
+    }
+    const blog = await Blog.findOneAndUpdate(query, updates, { new: true, runValidators: true });
     if (!blog) {
       return res.status(404).json({ success: false, message: 'Article not found' });
     }
@@ -111,7 +118,7 @@ export const updateBlog = async (req, res, next) => {
 export const deleteBlog = async (req, res, next) => {
   try {
     const isMongoId = /^[0-9a-fA-F]{24}$/.test(req.params.id);
-    const query = isMongoId ? { _id: req.params.id } : { $or: [{ slug: req.params.id }, { id: req.params.id }] };
+    const query = isMongoId ? { _id: req.params.id } : { slug: req.params.id };
     const blog = await Blog.findOneAndDelete(query);
     if (!blog) {
       return res.status(404).json({ success: false, message: 'Article not found' });

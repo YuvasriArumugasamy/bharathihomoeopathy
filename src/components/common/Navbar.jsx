@@ -305,7 +305,7 @@ export const Navbar = () => {
                 <span className="font-bold text-navy-950">
                   {isPatientLoggedIn ? (activePatient?.name || 'My Account') : 'My Account'}
                 </span>
-                <span className="text-[10px] text-slate-400">
+                <span className="text-[10px] text-slate-700">
                   {isPatientLoggedIn ? 'Patient Profile' : 'Login / Register'}
                 </span>
               </div>
@@ -360,7 +360,7 @@ export const Navbar = () => {
           >
             <div className="relative flex items-center justify-center">
               <i className="fa-solid fa-cart-shopping text-lg text-slate-700 group-hover:text-brandOrange-600 transition-colors"></i>
-              <span className="absolute -top-2 -right-2 w-4 h-4 bg-brandOrange-500 text-white font-extrabold text-[10px] rounded-full flex items-center justify-center shadow-sm animate-bounce">
+              <span className="absolute -top-2 -right-2 w-4 h-4 bg-orange-800 text-white font-extrabold text-[10px] rounded-full flex items-center justify-center shadow-sm animate-bounce" aria-label={`${totalItems} items in cart`}>
                 {totalItems}
               </span>
             </div>
@@ -431,7 +431,7 @@ export const Navbar = () => {
               >
                 {({ isActive }) => (
                   <>
-                    <i className={`${link.icon} text-xs transition-transform duration-200 group-hover:scale-110 ${isActive ? 'text-white' : 'text-amber-300/80 group-hover:text-amber-300'}`}></i>
+                    <i aria-hidden="true" className={`${link.icon} text-xs transition-transform duration-200 group-hover:scale-110 ${isActive ? 'text-white' : 'text-amber-300/80 group-hover:text-amber-300'}`}></i>
                     <span className={isActive ? 'text-white drop-shadow-xs' : ''}>{link.name}</span>
                     {link.badge && (
                       <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full uppercase tracking-tighter shadow-xs animate-pulse ${

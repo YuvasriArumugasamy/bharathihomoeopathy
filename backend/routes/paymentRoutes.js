@@ -17,7 +17,7 @@ router.get('/razorpay/config', (req, res) => {
 });
 
 // Order creation & payment verification
-router.post('/razorpay/order', createRazorpayOrder);
-router.post('/razorpay/verify', verifyPayment);
+router.post('/razorpay/order', protect, createRazorpayOrder);
+router.post('/razorpay/verify', protect, verifyPayment);
 
 export default router;

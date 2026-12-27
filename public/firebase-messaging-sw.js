@@ -42,9 +42,9 @@ messaging.onBackgroundMessage((payload) => {
   // Avoid showing a second copy; this handler only displays data-only messages.
   if (payload.notification) return;
 
-  const notificationTitle = payload.notification?.title || "Dr. Bharathi's Homeo Care";
+  const notificationTitle = payload.data?.title || "Dr. Bharathi's Homeo Care";
   const notificationOptions = {
-    body: payload.notification?.body || "You have a new update regarding your consultation or order.",
+    body: payload.data?.body || payload.data?.message || "You have a new update regarding your consultation or order.",
     icon: "/logo.png",
     badge: "/favicon.png",
     data: { ...payload.data, url: payload.data?.url || payload.data?.link || "/admin/notifications" }

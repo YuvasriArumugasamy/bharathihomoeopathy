@@ -26,10 +26,8 @@ export const createReview = async (req, res, next) => {
       customer,
       product,
       rating,
-      title = '',
-      content,
-      status = 'Approved',
-      isFeatured = false
+      title = '' ,
+      content
     } = req.body;
 
     if (!customer || !customer.name) {
@@ -40,14 +38,15 @@ export const createReview = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Rating and review content are required.' });
     }
 
+    const isAdmin = req.user?.role === 'admin';
     const newReview = await Review.create({
       customer,
       product: product || { name: 'Homeopathic Medicine', sku: '' },
       rating: Number(rating),
       title,
       content,
-      status,
-      isFeatured
+      status: isAdmin && req.body.status ? req.body.status : 'Pending',
+      isFeatured: isAdmin ? Boolean(req.body.isFeatured) : false
     });
 
     res.status(201).json({
@@ -74,7 +73,7 @@ export const updateReviewStatus = async (req, res, next) => {
     const review = await Review.findOneAndUpdate(
       query,
       updateData,
-      { new: true }
+      { new: true, runValidators: true }
     );
 
     if (!review) {

@@ -31,9 +31,9 @@ export const createPrescription = async (req, res, next) => {
     const newPrescription = await Prescription.create({
       prescriptionId: uniqueRxId,
       appointmentId,
-      user: req.user ? req.user._id : null,
-      userId: userId || (req.user ? req.user._id.toString() : ''),
-      userEmail: userEmail || patient.email || (req.user ? req.user.email : ''),
+      user: userId && /^[0-9a-fA-F]{24}$/.test(String(userId)) ? userId : null,
+      userId: userId || '',
+      userEmail: String(userEmail || patient.email || '').trim().toLowerCase(),
       date,
       doctor,
       doctorRegNo,
@@ -57,25 +57,20 @@ export const createPrescription = async (req, res, next) => {
 
 export const getMyPrescriptions = async (req, res, next) => {
   try {
-    const query = {};
-    if (req.user) {
-      query.$or = [
-        { user: req.user._id },
-        { userId: req.user._id.toString() },
-        { userEmail: (req.user.email || '').toLowerCase() },
-        { 'patient.email': (req.user.email || '').toLowerCase() }
-      ];
-    } else if (req.query.email) {
-      const email = req.query.email.trim().toLowerCase();
-      query.$or = [
-        { userEmail: email },
-        { 'patient.email': email }
-      ];
-    } else {
-      return res.status(200).json({ success: true, data: [] });
+    if (!req.user) {
+      return res.status(401).json({ success: false, message: 'Authentication required to view prescriptions.' });
     }
 
-    const prescriptions = await Prescription.find(query).sort({ createdAt: -1 });
+    const userEmail = (req.user.email || '').trim().toLowerCase();
+    const query = {
+      $or: [
+        { user: req.user._id },
+        { userId: req.user._id.toString() },
+        ...(userEmail ? [{ userEmail }, { 'patient.email': userEmail }] : [])
+      ]
+    };
+
+    const prescriptions = await Prescription.find(query).sort({ createdAt: -1 }).limit(100);
     res.status(200).json({
       success: true,
       data: prescriptions
@@ -100,14 +95,21 @@ export const getAllPrescriptions = async (req, res, next) => {
 export const getPrescriptionById = async (req, res, next) => {
   try {
     const isMongoId = /^[0-9a-fA-F]{24}$/.test(req.params.id);
-    const query = isMongoId ? { _id: req.params.id } : { $or: [{ prescriptionId: req.params.id }, { id: req.params.id }] };
+    const query = isMongoId ? { _id: req.params.id } : { prescriptionId: req.params.id };
     const prescription = await Prescription.findOne(query);
 
     if (!prescription) {
       return res.status(404).json({ success: false, message: 'Prescription record not found' });
     }
 
-    const isOwner = prescription.user && prescription.user.toString() === req.user._id.toString();
+    const userEmail = String(req.user.email || '').trim().toLowerCase();
+    const isOwner =
+      (prescription.user && prescription.user.toString() === req.user._id.toString()) ||
+      (prescription.userId && prescription.userId === req.user._id.toString()) ||
+      (userEmail && (
+        String(prescription.userEmail || '').trim().toLowerCase() === userEmail ||
+        String(prescription.patient?.email || '').trim().toLowerCase() === userEmail
+      ));
     if (!isOwner && req.user.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }

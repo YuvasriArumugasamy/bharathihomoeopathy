@@ -3,10 +3,35 @@ import Cart from '../models/Cart.js';
 import Product from '../models/Product.js';
 import { validateOrderInput } from '../validators/orderValidator.js';
 import { getEffectivePrice } from '../utils/productUtils.js';
-import { generateOrderNumber, calculateOrderTotal } from '../utils/orderUtils.js';
+import { generateOrderNumber } from '../utils/orderUtils.js';
 import { sendEventNotification } from './notificationController.js';
 
+const COUPON_RULES = {
+  HOMECARE10: { type: 'percent', value: 10, min: 499, max: 200 },
+  WELLNESS20: { type: 'percent', value: 20, min: 999, max: 500 },
+  FLAT150: { type: 'fixed', value: 150, min: 1200, max: 150 }
+};
+
+const ALLOWED_ORDER_STATUSES = ['pending', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'];
+const ALLOWED_PAYMENT_STATUSES = ['pending', 'paid', 'failed', 'refunded'];
+
+const restoreOrderStock = async (items = []) => {
+  for (const item of items) {
+    const pid = String(item.product || '');
+    if (/^[0-9a-fA-F]{24}$/.test(pid) && item.quantity > 0) {
+      await Product.updateOne({ _id: pid }, { $inc: { stock: item.quantity } }).catch(() => {});
+    }
+  }
+};
+
 export const createOrder = async (req, res, next) => {
+  const decrementedItems = [];
+  const rollbackStock = async () => {
+    for (const dec of decrementedItems) {
+      await Product.updateOne({ _id: dec.productId }, { $inc: { stock: dec.quantity } }).catch(() => {});
+    }
+  };
+
   try {
     const { isValid, errors } = validateOrderInput(req.body);
     if (!isValid) return res.status(400).json({ success: false, message: errors.join(', ') });
@@ -15,9 +40,8 @@ export const createOrder = async (req, res, next) => {
       shippingAddress,
       paymentMethod = 'COD',
       notes = '',
-      discount = 0,
+      couponCode = '',
       items: directItems,
-      orderNumber: customOrderNumber,
       guestEmail,
       guestName,
       guestPhone
@@ -42,42 +66,49 @@ export const createOrder = async (req, res, next) => {
     let calculatedSubtotal = 0;
 
     for (const item of itemsSource) {
-      const productId = item.product || item.id || item._id;
-      let name = item.name || item.title || 'Homeopathic Medicine';
-      let sku = item.sku || '';
-      let image = item.image || (Array.isArray(item.images) ? item.images[0] : '') || '';
-      let price = Number(item.price || item.salePrice || item.effectivePrice || 0);
+      const productId = String(item.product || item.id || item._id || '').trim();
       const quantity = Number(item.quantity || 1);
 
-      if (!Number.isInteger(quantity) || quantity < 1 || !Number.isFinite(price) || price < 0) {
-        return res.status(400).json({ success: false, message: 'Order items must have a valid quantity and price.' });
+      if (!Number.isInteger(quantity) || quantity < 1) {
+        await rollbackStock();
+        return res.status(400).json({ success: false, message: 'Order items must have a valid positive quantity.' });
       }
 
-      // Attempt DB lookup if productId is a valid 24-char hex mongo ObjectId
-      if (productId && typeof productId === 'string' && /^[0-9a-fA-F]{24}$/.test(productId)) {
-        const product = await Product.findOne({ _id: productId, isActive: true });
-        if (product) {
-          name = product.name;
-          sku = product.sku || sku;
-          image = (product.images && product.images[0]) || image;
-          price = getEffectivePrice(product);
-          if (product.stock < quantity) {
-            return res.status(400).json({ success: false, message: `Only ${product.stock} units of ${product.name} are available.` });
-          }
-          const stockUpdate = await Product.updateOne({ _id: product._id, stock: { $gte: quantity } }, { $inc: { stock: -quantity } });
-          if (stockUpdate.modifiedCount !== 1) {
-            return res.status(409).json({ success: false, message: `${product.name} stock changed. Please refresh your cart.` });
-          }
-        } else {
-          return res.status(400).json({ success: false, message: 'A product in your cart is no longer available.' });
-        }
+      if (!/^[0-9a-fA-F]{24}$/.test(productId)) {
+        await rollbackStock();
+        return res.status(400).json({ success: false, message: 'Each order item must reference a valid catalog product.' });
       }
 
+      const product = await Product.findOne({ _id: productId, isActive: true });
+      if (!product) {
+        await rollbackStock();
+        return res.status(400).json({ success: false, message: 'A product in your cart is no longer available.' });
+      }
+
+      if (product.stock < quantity) {
+        await rollbackStock();
+        return res.status(400).json({ success: false, message: `Only ${product.stock} units of ${product.name} are available.` });
+      }
+
+      const stockUpdate = await Product.updateOne(
+        { _id: product._id, stock: { $gte: quantity } },
+        { $inc: { stock: -quantity } }
+      );
+      if (stockUpdate.modifiedCount !== 1) {
+        await rollbackStock();
+        return res.status(409).json({ success: false, message: `${product.name} stock changed. Please refresh your cart.` });
+      }
+      decrementedItems.push({ productId: product._id, quantity });
+
+      const name = product.name;
+      const sku = product.sku || item.sku || '';
+      const image = (product.images && product.images[0]) || item.image || '';
+      const price = getEffectivePrice(product);
       const itemSubtotal = price * quantity;
       calculatedSubtotal += itemSubtotal;
 
       orderItems.push({
-        product: productId,
+        product: product._id,
         name,
         sku,
         size: item.size || '',
@@ -95,29 +126,49 @@ export const createOrder = async (req, res, next) => {
       : country !== 'india' ? 250
       : state.includes('tamil nadu') || state === 'tn' ? 22 : 50;
     const subtotal = calculatedSubtotal;
-    const safeDiscount = Math.min(calculatedSubtotal, Math.max(0, Number(discount) || Number(req.body.discountAmount) || 0));
+
+    // Validate coupon server-side instead of trusting client-supplied discount amounts.
+    const normalizedCoupon = String(couponCode || '').trim().toUpperCase();
+    let safeDiscount = 0;
+    const rule = COUPON_RULES[normalizedCoupon];
+    if (rule && subtotal >= rule.min) {
+      safeDiscount = rule.type === 'percent'
+        ? Math.min(rule.max, Math.round((subtotal * rule.value) / 100))
+        : rule.value;
+    }
+    safeDiscount = Math.min(subtotal, Math.max(0, safeDiscount));
+
     const taxAmount = Math.round(subtotal * 0.05 * 100) / 100;
     const totalAmount = Math.round((subtotal + shippingCharge + taxAmount - safeDiscount) * 100) / 100;
 
-    const order = await Order.create({
-      user: req.user ? req.user._id : null,
-      guestId: req.body.guestId || '',
-      guestEmail: guestEmail || shippingAddress?.email || (req.user ? req.user.email : ''),
-      guestName: guestName || shippingAddress?.fullName || (req.user ? req.user.name : ''),
-      guestPhone: guestPhone || shippingAddress?.phone || (req.user ? req.user.phone : ''),
-      orderNumber: customOrderNumber || generateOrderNumber(),
-      items: orderItems,
-      shippingAddress,
-      subtotal,
-      shippingCharge,
-      taxAmount,
-      discount: safeDiscount,
-      totalAmount,
-      paymentMethod,
-      paymentStatus: 'pending',
-      orderStatus: 'pending',
-      notes
-    });
+    let order = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        order = await Order.create({
+          user: req.user ? req.user._id : null,
+          guestId: req.body.guestId || '',
+          guestEmail: guestEmail || shippingAddress?.email || (req.user ? req.user.email : ''),
+          guestName: guestName || shippingAddress?.fullName || (req.user ? req.user.name : ''),
+          guestPhone: guestPhone || shippingAddress?.phone || (req.user ? req.user.phone : ''),
+          orderNumber: generateOrderNumber(),
+          items: orderItems,
+          shippingAddress,
+          subtotal,
+          shippingCharge,
+          taxAmount,
+          discount: safeDiscount,
+          totalAmount,
+          paymentMethod,
+          paymentStatus: 'pending',
+          orderStatus: 'pending',
+          notes
+        });
+        break;
+      } catch (createErr) {
+        if (createErr?.code === 11000 && attempt < 2) continue;
+        throw createErr;
+      }
+    }
 
     // Clear cart if user had one
     if (req.user) {
@@ -134,18 +185,18 @@ export const createOrder = async (req, res, next) => {
     // can be announced as soon as they are created.
     const onlinePaymentMethods = new Set(['razorpay', 'online', 'upi', 'card', 'netbanking', 'wallet']);
     if (!onlinePaymentMethods.has(String(order.paymentMethod || '').trim().toLowerCase())) {
-    sendEventNotification({
-      title: '🛍️ New Order Received',
-      message: `Order #${order.orderNumber || order._id} placed by ${order.shippingAddress?.fullName || 'Patient'} - ₹${order.totalAmount}`,
-      type: 'order',
-      link: '/admin/orders',
-      data: {
-        orderId: String(order._id),
-        orderNumber: String(order.orderNumber || ''),
-        amount: String(order.totalAmount || 0),
-        eventId: `order-${order._id}`
-      }
-    }).catch(err => console.warn('Order push notification error:', err?.message));
+      sendEventNotification({
+        title: '🛍️ New Order Received',
+        message: `Order #${order.orderNumber || order._id} placed by ${order.shippingAddress?.fullName || 'Patient'} - ₹${order.totalAmount}`,
+        type: 'order',
+        link: '/admin/orders',
+        data: {
+          orderId: String(order._id),
+          orderNumber: String(order.orderNumber || ''),
+          amount: String(order.totalAmount || 0),
+          eventId: `order-${order._id}`
+        }
+      }).catch(err => console.warn('Order push notification error:', err?.message));
     }
 
     res.status(201).json({
@@ -154,29 +205,26 @@ export const createOrder = async (req, res, next) => {
       data: order
     });
   } catch (error) {
+    await rollbackStock();
     next(error);
   }
 };
 
 export const getMyOrders = async (req, res, next) => {
   try {
-    const query = {};
-    if (req.user) {
-      query.$or = [
-        { user: req.user._id },
-        { guestEmail: (req.user.email || '').toLowerCase() },
-        { 'shippingAddress.email': (req.user.email || '').toLowerCase() }
-      ];
-    } else if (req.query.email) {
-      query.$or = [
-        { guestEmail: req.query.email.trim().toLowerCase() },
-        { 'shippingAddress.email': req.query.email.trim().toLowerCase() }
-      ];
-    } else {
-      return res.status(200).json({ success: true, data: [] });
+    if (!req.user) {
+      return res.status(401).json({ success: false, message: 'Authentication required to view orders.' });
     }
 
-    const orders = await Order.find(query).sort({ createdAt: -1 });
+    const userEmail = (req.user.email || '').trim().toLowerCase();
+    const query = {
+      $or: [
+        { user: req.user._id },
+        ...(userEmail ? [{ guestEmail: userEmail }, { 'shippingAddress.email': userEmail }] : [])
+      ]
+    };
+
+    const orders = await Order.find(query).sort({ createdAt: -1 }).limit(100);
     res.status(200).json({
       success: true,
       data: orders
@@ -188,18 +236,20 @@ export const getMyOrders = async (req, res, next) => {
 
 export const getOrderById = async (req, res, next) => {
   try {
+    if (!req.user) {
+      return res.status(401).json({ success: false, message: 'Authentication required to view order details.' });
+    }
+
     const isMongoId = /^[0-9a-fA-F]{24}$/.test(req.params.id);
-    const order = await Order.findOne(isMongoId ? { _id: req.params.id } : { $or: [{ orderNumber: req.params.id }, { id: req.params.id }] });
+    const order = await Order.findOne(isMongoId ? { _id: req.params.id } : { orderNumber: req.params.id });
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found' });
     }
 
     // Security check: only the owner or an admin can view the order
-    const isAdmin = req.user?.role === 'admin';
-    const isOwner = order.user && req.user && order.user.toString() === req.user._id.toString();
-    const email = String(req.query.email || '').trim().toLowerCase();
-    const isGuestOwner = !order.user && email && email === String(order.guestEmail || order.shippingAddress?.email || '').trim().toLowerCase();
-    if (!isAdmin && !isOwner && !isGuestOwner) {
+    const isAdmin = req.user.role === 'admin';
+    const isOwner = order.user && order.user.toString() === req.user._id.toString();
+    if (!isAdmin && !isOwner) {
       return res.status(403).json({ success: false, message: 'Access denied' });
     }
 
@@ -270,6 +320,7 @@ export const cancelMyOrder = async (req, res, next) => {
     }
     order.orderStatus = 'cancelled';
     await order.save();
+    await restoreOrderStock(order.items);
     res.status(200).json({ success: true, message: 'Order cancelled successfully', data: order });
   } catch (error) {
     next(error);
@@ -278,8 +329,8 @@ export const cancelMyOrder = async (req, res, next) => {
 
 export const getAdminOrders = async (req, res, next) => {
   try {
-    const page = Number(req.query.page) || 1;
-    const limit = Number(req.query.limit) || 20;
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
     const skip = (page - 1) * limit;
 
     const query = {};
@@ -328,19 +379,28 @@ export const getAdminOrders = async (req, res, next) => {
 export const updateOrderStatus = async (req, res, next) => {
   try {
     const rawStatus = (req.body.orderStatus || req.body.status || '').toLowerCase();
+    if (!ALLOWED_ORDER_STATUSES.includes(rawStatus)) {
+      return res.status(400).json({ success: false, message: `Invalid order status: ${rawStatus}` });
+    }
+
     const isMongoId = /^[0-9a-fA-F]{24}$/.test(req.params.id);
-    const order = await Order.findOne(isMongoId ? { _id: req.params.id } : { $or: [{ orderNumber: req.params.id }, { id: req.params.id }] });
+    const order = await Order.findOne(isMongoId ? { _id: req.params.id } : { orderNumber: req.params.id });
 
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found' });
     }
 
+    const wasCancelled = String(order.orderStatus).toLowerCase() === 'cancelled';
     order.orderStatus = rawStatus;
     if (rawStatus === 'delivered' && order.paymentMethod === 'COD') {
       order.paymentStatus = 'paid';
     }
 
     await order.save();
+
+    if (rawStatus === 'cancelled' && !wasCancelled) {
+      await restoreOrderStock(order.items);
+    }
 
     res.status(200).json({
       success: true,
@@ -355,8 +415,12 @@ export const updateOrderStatus = async (req, res, next) => {
 export const updatePaymentStatus = async (req, res, next) => {
   try {
     const rawPayment = (req.body.paymentStatus || '').toLowerCase();
+    if (!ALLOWED_PAYMENT_STATUSES.includes(rawPayment)) {
+      return res.status(400).json({ success: false, message: `Invalid payment status: ${rawPayment}` });
+    }
+
     const isMongoId = /^[0-9a-fA-F]{24}$/.test(req.params.id);
-    const order = await Order.findOne(isMongoId ? { _id: req.params.id } : { $or: [{ orderNumber: req.params.id }, { id: req.params.id }] });
+    const order = await Order.findOne(isMongoId ? { _id: req.params.id } : { orderNumber: req.params.id });
 
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found' });
@@ -391,7 +455,7 @@ export const clearAllOrders = async (req, res, next) => {
 export const deleteOrder = async (req, res, next) => {
   try {
     const isMongoId = /^[0-9a-fA-F]{24}$/.test(req.params.id);
-    const order = await Order.findOneAndDelete(isMongoId ? { _id: req.params.id } : { $or: [{ orderNumber: req.params.id }, { id: req.params.id }] });
+    const order = await Order.findOneAndDelete(isMongoId ? { _id: req.params.id } : { orderNumber: req.params.id });
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found' });
     }

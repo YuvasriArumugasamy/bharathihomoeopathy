@@ -85,9 +85,8 @@ export const openRazorpayCheckout = async ({
   const res = await api.post('/payments/razorpay/order', orderId
     ? { orderId, currency }
     : { amount: amountInPaise, currency, receipt: `dhc_${Date.now()}` });
-  // The API wraps its payload in `data`; use the server-created order and
-  // matching public key instead of falling through to a stale local key.
-  const paymentData = res?.data?.data;
+  // `api.post` already returns the parsed JSON body (`{ success, data: { id, amount, ... } }`).
+  const paymentData = res?.data || res;
   const backendOrderId = paymentData?.id;
   const keyId = paymentData?.key || getRazorpayKey();
   if (!backendOrderId) throw new Error('Payment gateway did not create a secure payment order.');

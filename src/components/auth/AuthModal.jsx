@@ -33,40 +33,21 @@ export const AuthModal = () => {
 
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
 
-  // Real Google OAuth Account Login trigger
+  // Real Google OAuth Account Login trigger (verified via backend /api/auth/google-login)
   const googleOAuthLogin = useGoogleLogin({
     onSuccess: async (tokenResponse) => {
       showToast('Connecting to Google Account...', 'info');
-      try {
-        if (tokenResponse?.access_token) {
-          const profileRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-            headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
-          });
-          const profile = await profileRes.json();
-          if (profile && profile.email) {
-            const realUser = {
-              _id: 'usr-google-' + (profile.sub || Date.now()),
-              name: profile.name || profile.given_name || profile.email.split('@')[0],
-              email: profile.email,
-              picture: profile.picture || '',
-              role: 'customer',
-              phone: '',
-              authProvider: 'google'
-            };
-            authStorage.setPatientToken('google_oauth_token_' + Date.now());
-            authStorage.setPatientUser(realUser);
-            showToast(`Signed in successfully as ${realUser.name}!`, 'success');
-            closeAuthModal();
-            return;
-          }
-        }
-      } catch (err) {
-        console.warn("Could not fetch userinfo, fallback:", err);
+      const credential = tokenResponse?.credential || tokenResponse?.access_token;
+      if (!credential) {
+        showToast('Google Sign-In did not return a valid token.', 'error');
+        return;
       }
-      const res = await googleLogin(tokenResponse.credential || tokenResponse.access_token);
+      const res = await googleLogin(credential);
       if (res?.success) {
-        showToast('Signed in with Google successfully!', 'success');
+        showToast(`Signed in as ${res.user?.name || 'Patient'}!`, 'success');
         closeAuthModal();
+      } else {
+        showToast(res?.message || 'Google Sign-In failed. Please try again.', 'error');
       }
     },
     onError: (errorResponse) => {

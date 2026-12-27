@@ -60,18 +60,28 @@ export const Checkout = () => {
   // 2-Step Flow State: 'address' (Step 1) | 'checkout' (Step 2)
   const [step, setStep] = useState('address');
 
-  // Form State
-  const [formData, setFormData] = useState({
-    firstName: activeUser?.name ? activeUser.name.split(' ')[0] : 'Yuvasri',
-    lastName: activeUser?.name ? activeUser.name.split(' ').slice(1).join(' ') : 'Arumugasamy',
-    email: activeUser?.email || 'yuvasrikutty2005@gmail.com',
-    phone: activeUser?.phone || '9345865212',
-    address: '201-1 S.M Kovil street Vallam',
-    city: 'Tenkasi',
-    state: 'Tamil Nadu',
-    postalCode: '627811',
-    country: localStorage.getItem('user_country') || 'India',
-    saveAddress: true
+  // Form State (load saved address for current user if present, never hardcode PII)
+  const [formData, setFormData] = useState(() => {
+    let saved = null;
+    try {
+      const userKey = (activeUser?.email || activeUser?._id || 'guest').toLowerCase();
+      const raw = localStorage.getItem(`bh_address_${userKey}`);
+      if (raw) saved = JSON.parse(raw);
+    } catch {}
+    const fullName = saved?.fullName || activeUser?.name || '';
+    const nameParts = fullName.trim().split(/\s+/).filter(Boolean);
+    return {
+      firstName: nameParts[0] || '',
+      lastName: nameParts.slice(1).join(' ') || '',
+      email: activeUser?.email || '',
+      phone: saved?.phone || activeUser?.phone || '',
+      address: saved?.addressLine1 || '',
+      city: saved?.city || '',
+      state: saved?.state || 'Tamil Nadu',
+      postalCode: saved?.pincode || '',
+      country: saved?.country || localStorage.getItem('user_country') || 'India',
+      saveAddress: true
+    };
   });
 
   useEffect(() => {
@@ -249,16 +259,36 @@ export const Checkout = () => {
     }
     setIsLocating(true);
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setIsLocating(false);
-        setFormData(prev => ({
-          ...prev,
-          city: 'Tenkasi',
-          state: 'Tamil Nadu',
-          postalCode: '627811',
-          address: `${prev.address || 'Detected Location Coordinates: ' + pos.coords.latitude.toFixed(4) + ', ' + pos.coords.longitude.toFixed(4)}`
-        }));
-        showToast('Location updated successfully!', 'success');
+      async (pos) => {
+        try {
+          const { latitude, longitude } = pos.coords;
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`
+          );
+          if (res.ok) {
+            const geo = await res.json();
+            const addr = geo?.address || {};
+            setFormData(prev => ({
+              ...prev,
+              city: addr.city || addr.town || addr.village || addr.county || prev.city,
+              state: addr.state || prev.state,
+              postalCode: addr.postcode || prev.postalCode,
+              country: addr.country || prev.country,
+              address: geo?.display_name || prev.address
+            }));
+            showToast('Location detected successfully!', 'success');
+          } else {
+            throw new Error('Reverse geocoding failed');
+          }
+        } catch {
+          setFormData(prev => ({
+            ...prev,
+            address: prev.address || `Coordinates: ${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`
+          }));
+          showToast('Coordinates captured. Please verify city, state, and pincode.', 'info');
+        } finally {
+          setIsLocating(false);
+        }
       },
       (err) => {
         setIsLocating(false);
@@ -302,6 +332,7 @@ export const Checkout = () => {
     }
 
     setIsPlacingOrder(true);
+    let backendOrderId = null;
     try {
       const orderPayload = {
         userId: user?._id || null,
@@ -328,10 +359,11 @@ export const Checkout = () => {
           image: item.image || '/logo.png'
         })),
         paymentMethod: 'RAZORPAY',
-        discount: couponDiscountAmount
+        discount: couponDiscountAmount,
+        couponCode: appliedCoupon?.code || ''
       };
       const createdOrder = await orderService.createOrder(orderPayload);
-      const backendOrderId = createdOrder?.data?._id;
+      backendOrderId = createdOrder?.data?._id;
       if (!backendOrderId) throw new Error('Could not save your order securely. Please try again.');
 
       const result = await openRazorpayCheckout({
@@ -356,6 +388,9 @@ export const Checkout = () => {
         await handlePlaceOrder(result.paymentId, createdOrder.data);
       }
     } catch (error) {
+      if (backendOrderId) {
+        orderService.cancelOrder(backendOrderId).catch(() => {});
+      }
       const msg = error?.message || 'Payment could not be completed.';
       if (msg.toLowerCase().includes('cancel')) {
         showToast('Payment was cancelled.', 'info');
@@ -423,8 +458,9 @@ export const Checkout = () => {
   deliveryStart.setDate(today.getDate() + 3);
   const deliveryEnd = new Date(today);
   deliveryEnd.setDate(today.getDate() + 5);
-  const dateOptions = { day: '2-digit', month: 'SHORT' };
-  const formattedDelivery = `${deliveryStart.getDate().toString().padStart(2, '0')} SEP - ${deliveryEnd.getDate().toString().padStart(2, '0')} SEP`;
+  const startLabel = deliveryStart.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }).toUpperCase();
+  const endLabel = deliveryEnd.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }).toUpperCase();
+  const formattedDelivery = `${startLabel} - ${endLabel}`;
 
   return (
     <div className="bg-slate-50/60 min-h-screen py-8 sm:py-12 w-full relative z-20 pb-20">
