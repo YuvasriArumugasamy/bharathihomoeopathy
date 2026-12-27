@@ -760,11 +760,41 @@ export const AdminBilling = () => {
               </div>
             </div>
 
+            {/* Quick Add Medicine Dropdown (works directly inside Bill panel) */}
+            <div className="space-y-1.5">
+              <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider">
+                Select Medicine
+              </label>
+              <select
+                value=""
+                onChange={(e) => {
+                  const chosenId = e.target.value;
+                  if (!chosenId) return;
+                  const found = products.find((p) => String(p._id || p.id) === chosenId);
+                  if (found) handleAddProduct(found);
+                }}
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-brandOrange-500 cursor-pointer"
+              >
+                <option value="">-- Select Medicine to Add --</option>
+                {products
+                  .filter((p) => Number(p.stock || 0) > 0)
+                  .map((p) => {
+                    const pid = String(p._id || p.id);
+                    const price = Number(p.offerPrice ?? p.salePrice ?? p.price ?? p.regularPrice ?? 0);
+                    return (
+                      <option key={pid} value={pid}>
+                        {p.name}{p.size ? ` (${p.size})` : ''} — ₹{price} • Stock: {p.stock}
+                      </option>
+                    );
+                  })}
+              </select>
+            </div>
+
             {/* Cart Items */}
             <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1">
               {cartItems.length === 0 ? (
-                <div className="py-8 text-center border-2 border-dashed border-slate-200 rounded-2xl text-xs font-semibold text-slate-400">
-                  Select medicines or add consultation fee from the left panel
+                <div className="py-6 text-center border-2 border-dashed border-slate-200 rounded-2xl text-xs font-semibold text-slate-400">
+                  Select a medicine above or add from the left panel
                 </div>
               ) : (
                 cartItems.map((item) => (

@@ -411,7 +411,8 @@ export const productService = {
   // ----------------------------------------------------
   // ADMIN PORTAL CRUD OPERATIONS
   // ----------------------------------------------------
-  getAdminProducts: async () => {
+  getAdminProducts: async (options = {}) => {
+    const forceRefresh = Boolean(options?.forceRefresh);
     const localProducts = getStoredProducts();
     if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/admin')) {
       return localProducts;
@@ -419,7 +420,7 @@ export const productService = {
     if (authStorage.isDemoMode()) {
       return localProducts;
     }
-    if (cachedAdminProducts && Date.now() - cachedAdminProductsAt < ADMIN_PRODUCTS_CACHE_TTL_MS) {
+    if (!forceRefresh && cachedAdminProducts && Date.now() - cachedAdminProductsAt < ADMIN_PRODUCTS_CACHE_TTL_MS) {
       return cachedAdminProducts;
     }
     if (!adminProductsRequest) {
