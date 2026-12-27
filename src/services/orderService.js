@@ -346,6 +346,24 @@ export const orderService = {
     const orders = getStoredOrders().map(o => (o.id === id || o._id === id || o.orderId === id) ? { ...o, paymentStatus: newPaymentStatus } : o);
     saveStoredOrders(orders);
     return { success: true, paymentStatus: newPaymentStatus };
+  },
+
+  updateAdminOrderTracking: async (id, { courierPartner, trackingNumber, trackingUrl }) => {
+    const res = await api.patch(`/orders/${encodeURIComponent(id)}/tracking`, {
+      courierPartner,
+      trackingNumber,
+      trackingUrl
+    });
+    const savedCourier = res?.data?.courierPartner || courierPartner;
+    const savedTracking = res?.data?.trackingNumber ?? trackingNumber;
+    const savedUrl = res?.data?.trackingUrl || trackingUrl || 'https://www.tpcindia.com/';
+    const orders = getStoredOrders().map(o =>
+      (o.id === id || o._id === id || o.orderId === id)
+        ? { ...o, courier: savedCourier, courierPartner: savedCourier, trackingNumber: savedTracking, trackingUrl: savedUrl }
+        : o
+    );
+    saveStoredOrders(orders);
+    return { success: true, data: { courierPartner: savedCourier, trackingNumber: savedTracking, trackingUrl: savedUrl } };
   }
 };
 

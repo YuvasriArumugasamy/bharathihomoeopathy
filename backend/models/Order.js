@@ -110,6 +110,18 @@ const orderSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  courierPartner: {
+    type: String,
+    default: ''
+  },
+  trackingNumber: {
+    type: String,
+    default: ''
+  },
+  trackingUrl: {
+    type: String,
+    default: ''
+  },
   notes: {
     type: String,
     default: ''

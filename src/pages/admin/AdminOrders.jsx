@@ -258,19 +258,35 @@ export const AdminOrders = () => {
   };
 
   const handleUpdateCourier = (orderId, courier, trackingNumber) => {
-    setOrders(prev => prev.map(o => (o.id === orderId || o.orderId === orderId || o._id === orderId) ? { ...o, courier, trackingNumber } : o));
-    if (selectedOrderDrawer && (selectedOrderDrawer.id === orderId || selectedOrderDrawer.orderId === orderId)) {
-      setSelectedOrderDrawer(prev => ({ ...prev, courier, trackingNumber }));
+    setOrders(prev => prev.map(o => (o.id === orderId || o.orderId === orderId || o._id === orderId) ? { ...o, courier, courierPartner: courier, trackingNumber } : o));
+    if (selectedOrderDrawer && (selectedOrderDrawer.id === orderId || selectedOrderDrawer.orderId === orderId || selectedOrderDrawer._id === orderId)) {
+      setSelectedOrderDrawer(prev => ({ ...prev, courier, courierPartner: courier, trackingNumber }));
     }
     try {
       const raw = localStorage.getItem('admin_orders_store');
       if (raw) {
         const parsed = JSON.parse(raw);
-        const updated = parsed.map(o => (o.id === orderId || o.orderId === orderId || o._id === orderId) ? { ...o, courier, trackingNumber } : o);
+        const updated = parsed.map(o => (o.id === orderId || o.orderId === orderId || o._id === orderId) ? { ...o, courier, courierPartner: courier, trackingNumber } : o);
         localStorage.setItem('admin_orders_store', JSON.stringify(updated));
       }
     } catch (err) {
       console.warn("Could not save courier:", err);
+    }
+  };
+
+  const handleSaveTracking = async (ord) => {
+    const orderId = ord._id || ord.id || ord.orderId;
+    const courierPartner = (ord.courierPartner || ord.courier || 'The Professional Couriers').trim();
+    const trackingNumber = (ord.trackingNumber || '').trim().toUpperCase();
+    const trackingUrl = courierPartner.toLowerCase().includes('professional') || trackingNumber
+      ? 'https://www.tpcindia.com/'
+      : '';
+    try {
+      await orderService.updateAdminOrderTracking(orderId, { courierPartner, trackingNumber, trackingUrl });
+      handleUpdateCourier(orderId, courierPartner, trackingNumber);
+      showToast('Tracking details saved to server!', 'success');
+    } catch (err) {
+      showToast(err?.message || 'Could not save tracking details.', 'error');
     }
   };
 
@@ -740,9 +756,9 @@ export const AdminOrders = () => {
                       <label className="block text-[11px] font-bold text-slate-600 mb-1">Courier Partner</label>
                       <input
                         type="text"
-                        value={selectedOrderDrawer.courier || ''}
+                        value={selectedOrderDrawer.courierPartner || selectedOrderDrawer.courier || 'The Professional Couriers'}
                         onChange={(e) => handleUpdateCourier(selectedOrderDrawer.id, e.target.value, selectedOrderDrawer.trackingNumber || '')}
-                        placeholder="e.g. ST Courier / DTDC"
+                        placeholder="The Professional Couriers"
                         className="w-full p-2.5 bg-white border border-slate-200 rounded-xl font-medium text-slate-900 focus:outline-none focus:border-brandOrange-500 text-xs shadow-2xs"
                       />
                     </div>
@@ -751,11 +767,30 @@ export const AdminOrders = () => {
                       <input
                         type="text"
                         value={selectedOrderDrawer.trackingNumber || ''}
-                        onChange={(e) => handleUpdateCourier(selectedOrderDrawer.id, selectedOrderDrawer.courier || '', e.target.value)}
-                        placeholder="e.g. ST-84920412"
+                        onChange={(e) => handleUpdateCourier(selectedOrderDrawer.id, selectedOrderDrawer.courierPartner || selectedOrderDrawer.courier || 'The Professional Couriers', e.target.value)}
+                        placeholder="e.g. TVL1320067"
                         className="w-full p-2.5 bg-white border border-slate-200 rounded-xl font-mono font-medium text-slate-900 focus:outline-none focus:border-brandOrange-500 text-xs shadow-2xs"
                       />
                     </div>
+                  </div>
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => handleSaveTracking(selectedOrderDrawer)}
+                      className="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-[11px] font-bold cursor-pointer transition-all"
+                    >
+                      Save Tracking
+                    </button>
+                    {selectedOrderDrawer.trackingNumber && (
+                      <a
+                        href="https://www.tpcindia.com/"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-[11px] font-bold transition-all"
+                      >
+                        Track on TPC
+                      </a>
+                    )}
                   </div>
                 </div>
               </div>

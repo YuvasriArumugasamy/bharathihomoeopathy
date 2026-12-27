@@ -118,7 +118,7 @@ export const Checkout = () => {
     window.dispatchEvent(new Event('country_changed'));
   };
 
-  const [selectedCourier, setSelectedCourier] = useState('ST COURIER');
+  const [selectedCourier, setSelectedCourier] = useState('THE PROFESSIONAL COURIERS');
   const [isLocating, setIsLocating] = useState(false);
   const [errors, setErrors] = useState({});
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
@@ -446,6 +446,7 @@ export const Checkout = () => {
 
   // Courier Partners List with Logos / Badges
   const courierOptions = [
+    { id: 'THE PROFESSIONAL COURIERS', name: 'The Professional Couriers', tag: 'Official Clinic Partner', badge: 'DEFAULT', color: 'border-sky-500 text-sky-700 bg-sky-50/70' },
     { id: 'ST COURIER', name: 'ST COURIER', tag: 'Fast Local Delivery', badge: 'LOCAL', color: 'border-[#f97316] text-[#f97316] bg-orange-50/60' },
     { id: 'DTDC', name: 'DTDC Express', tag: 'Pan-India Express', badge: 'EXPRESS', color: 'border-blue-500 text-blue-600 bg-blue-50/60' },
     { id: 'INDIA POST', name: 'INDIA POST', tag: 'Government Postal', badge: 'POSTAL', color: 'border-rose-500 text-rose-600 bg-rose-50/60' },

@@ -63,8 +63,9 @@ export const sendOrderWhatsApp = (order) => {
   const customerName = order.customer?.name || order.shippingAddress?.fullName || 'Patient';
   const orderNumber = order.orderId || order.orderNumber || order.id;
   const status = order.orderStatus || 'Confirmed';
-  const courier = order.courierPartner || 'ST Courier / India Post';
+  const courier = order.courierPartner || order.courier || 'The Professional Couriers';
   const tracking = order.trackingNumber || 'Tracking will be shared shortly';
+  const trackingUrl = order.trackingUrl || (order.trackingNumber ? 'https://www.tpcindia.com/' : '');
   const total = Number(order.total || 0).toLocaleString('en-IN');
 
   const leaf = '\u{1F33F}';
@@ -81,7 +82,7 @@ export const sendOrderWhatsApp = (order) => {
     statusMsg = 
 `${box} Your homeopathic remedy package has been *DISPATCHED*!
 ${truck} *Courier Partner:* ${courier}
-${search} *Tracking No:* ${tracking}`;
+${search} *Tracking No:* ${tracking}${trackingUrl ? `\nTrack here: ${trackingUrl}` : ''}`;
   } else if (status === 'Delivered') {
     statusMsg = `${check} Your remedy package has been *DELIVERED*. Wishing you speedy wellness!`;
   } else {

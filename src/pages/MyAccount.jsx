@@ -735,7 +735,20 @@ export const MyAccount = () => {
               <Truck className="w-5 h-5 text-amber-500" />
               <div>
                 <h3 className="font-bold text-sm text-slate-900">Track #{selectedOrderForTracking.id}</h3>
-                <p className="text-xs text-slate-400">{selectedOrderForTracking.courierPartner || 'ST Courier'}</p>
+                <p className="text-xs text-slate-400">{selectedOrderForTracking.courierPartner || selectedOrderForTracking.courier || 'The Professional Couriers'}</p>
+                {selectedOrderForTracking.trackingNumber && (
+                  <div className="mt-1 flex items-center gap-2 text-[11px]">
+                    <span className="font-mono font-bold text-sky-700">{selectedOrderForTracking.trackingNumber}</span>
+                    <a
+                      href={selectedOrderForTracking.trackingUrl || 'https://www.tpcindia.com/'}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-sky-600 underline font-semibold"
+                    >
+                      Track on TPC
+                    </a>
+                  </div>
+                )}
               </div>
             </div>
 

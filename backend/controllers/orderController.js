@@ -291,6 +291,10 @@ export const trackOrder = async (req, res, next) => {
         paymentStatus: order.paymentStatus ? order.paymentStatus.charAt(0).toUpperCase() + order.paymentStatus.slice(1) : 'Pending',
         paymentMethod: order.paymentMethod,
         totalAmount: order.totalAmount,
+        courierPartner: order.courierPartner || '',
+        courier: order.courierPartner || '',
+        trackingNumber: order.trackingNumber || '',
+        trackingUrl: order.trackingUrl || (order.trackingNumber ? 'https://www.tpcindia.com/' : ''),
         items: (data.items || []).map(item => ({ name: item.name, quantity: item.quantity })),
         shippingAddress: {
           fullName: order.shippingAddress?.fullName || '',
@@ -432,6 +436,36 @@ export const updatePaymentStatus = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: `Payment status updated to ${rawPayment}`,
+      data: order
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateOrderTracking = async (req, res, next) => {
+  try {
+    const courierPartner = String(req.body.courierPartner || req.body.courier || 'The Professional Couriers').trim();
+    const trackingNumber = String(req.body.trackingNumber || '').trim().toUpperCase();
+    const isTpc = courierPartner.toLowerCase().includes('professional');
+    const trackingUrl = String(
+      req.body.trackingUrl || (isTpc || trackingNumber ? 'https://www.tpcindia.com/' : '')
+    ).trim();
+
+    const isMongoId = /^[0-9a-fA-F]{24}$/.test(req.params.id);
+    const order = await Order.findOne(isMongoId ? { _id: req.params.id } : { orderNumber: req.params.id });
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+
+    order.courierPartner = courierPartner;
+    order.trackingNumber = trackingNumber;
+    order.trackingUrl = trackingUrl;
+    await order.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Tracking details saved successfully',
       data: order
     });
   } catch (error) {

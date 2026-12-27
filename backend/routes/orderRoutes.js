@@ -7,6 +7,7 @@ import {
   getAdminOrders,
   updateOrderStatus,
   updatePaymentStatus,
+  updateOrderTracking,
   clearAllOrders,
   deleteOrder,
   cancelMyOrder
@@ -28,6 +29,7 @@ router.get('/:id', optionalProtect, getOrderById);
 router.get('/admin/all', protect, adminOnly, getAdminOrders);
 router.patch('/:id/status', protect, adminOnly, updateOrderStatus);
 router.patch('/:id/payment-status', protect, adminOnly, updatePaymentStatus);
+router.patch('/:id/tracking', protect, adminOnly, updateOrderTracking);
 router.delete('/admin/clear-all', protect, adminOnly, clearAllOrders);
 router.delete('/:id', protect, adminOnly, deleteOrder);
 
