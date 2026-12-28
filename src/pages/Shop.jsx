@@ -453,10 +453,7 @@ export const Shop = () => {
                     isSelected ? 'border-[#00a699] ring-2 ring-[#00a699]/40' : 'border-slate-300 hover:border-slate-400'
                   }`}
                 >
-                  <div className={`w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center text-sm sm:text-base ${cat.bg} ${cat.text} shrink-0`}>
-                    {cat.icon}
-                  </div>
-                  <div className="px-2 sm:px-3 py-1.5 sm:py-2 min-w-[60px] sm:min-w-[80px]">
+                  <div className="px-3 sm:px-3.5 py-1.5 sm:py-2 min-w-[60px] sm:min-w-[80px]">
                     <span className="text-[10px] sm:text-xs font-bold text-slate-800 uppercase tracking-tight block truncate">
                       {cat.name}
                     </span>
@@ -552,10 +549,7 @@ export const Shop = () => {
                       : 'text-slate-700 hover:bg-slate-100/80'
                   }`}
                 >
-                  <span className="flex items-center gap-2">
-                    <span className="text-xs">📂</span>
-                    <span>ALL CATEGORIES</span>
-                  </span>
+                  <span className="truncate">ALL CATEGORIES</span>
                 </button>
 
                 <div className="pl-1 pt-1 space-y-1">
@@ -571,10 +565,7 @@ export const Shop = () => {
                             : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                         }`}
                       >
-                        <span className="flex items-center gap-2 truncate">
-                          <span className="text-xs shrink-0">{cat.icon}</span>
-                          <span className="truncate">{cat.name}</span>
-                        </span>
+                        <span className="truncate">{cat.name}</span>
                       </button>
                     );
                   })}
