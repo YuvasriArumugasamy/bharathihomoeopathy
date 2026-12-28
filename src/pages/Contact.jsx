@@ -196,12 +196,15 @@ export const Contact = () => {
               </div>
 
               {/* Embedded Google Map (Clickable) */}
-              <div className="relative flex-1 min-h-[320px] sm:min-h-[380px] lg:min-h-[400px] w-full rounded-2xl overflow-hidden border border-slate-200/80 shadow-inner bg-slate-100 group/map">
+              <div className="relative w-full h-[320px] sm:h-[380px] lg:h-[420px] rounded-2xl overflow-hidden border border-slate-200/80 shadow-inner bg-slate-100 group/map">
                 <iframe
                   title="Bharathi Homeopathy Clinic Location Map"
                   src={CLINIC_GOOGLE_MAPS_EMBED_URL}
-                  className="w-full h-full min-h-[320px] sm:min-h-[380px] lg:min-h-[400px] border-0 pointer-events-none"
-                  loading="lazy"
+                  width="100%"
+                  height="100%"
+                  className="absolute inset-0 w-full h-full block border-0 pointer-events-none"
+                  style={{ border: 0, width: '100%', height: '100%' }}
+                  allowFullScreen
                   referrerPolicy="no-referrer-when-downgrade"
                   tabIndex={-1}
                 />
