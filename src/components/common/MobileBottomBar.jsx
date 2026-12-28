@@ -203,13 +203,13 @@ export const MobileBottomBar = () => {
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }
           }}
-          className="group relative flex flex-col items-center justify-center flex-1 min-w-0 py-1 transition-transform duration-200 active:scale-95"
+          className="group relative flex flex-col items-center justify-center flex-1 min-w-0 py-1 px-0.5 transition-transform duration-200 active:scale-95"
         >
-          <div className={`relative flex items-center justify-center transition-transform duration-200 ${isActive ? '-translate-y-0.5 scale-105' : 'group-hover:-translate-y-0.5'}`}>
+          <div className={`relative flex items-center justify-center w-8 h-7 transition-transform duration-200 ${isActive ? '-translate-y-0.5 scale-105' : 'group-hover:-translate-y-0.5'}`}>
             <NavIcon id={item.id} />
             {item.isCart && (
               <span
-                className="absolute -top-1.5 -right-2 min-w-[18px] h-[18px] px-1 bg-gradient-to-b from-[#ffac2e] to-[#f26419] text-white font-black text-[10px] rounded-full flex items-center justify-center border-[1.5px] border-white shadow-[0_2px_6px_rgba(242,100,25,0.45)]"
+                className="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] px-1 bg-gradient-to-b from-[#ffac2e] to-[#f26419] text-white font-black text-[9px] rounded-full flex items-center justify-center border-[1.5px] border-white shadow-[0_2px_6px_rgba(242,100,25,0.45)]"
                 aria-label={`${totalItems} items in cart`}
               >
                 {totalItems}
@@ -218,10 +218,10 @@ export const MobileBottomBar = () => {
           </div>
 
           <span
-            className={`mt-0.5 px-1.5 sm:px-2 py-[2px] rounded-full text-[9px] sm:text-[10px] font-extrabold leading-tight tracking-tight text-white shadow-[0_2px_4px_rgba(7,30,61,0.3)] truncate max-w-[54px] sm:max-w-[64px] transition-all duration-200 ${
+            className={`mt-1 text-[10px] leading-none tracking-tight whitespace-nowrap truncate max-w-full transition-colors duration-200 ${
               isActive
-                ? 'bg-gradient-to-b from-[#174878] to-[#061a36] ring-1 ring-orange-300/60'
-                : 'bg-gradient-to-b from-[#133b66] to-[#071f3f] group-hover:from-[#1b5086]'
+                ? 'font-black text-[#e85d04]'
+                : 'font-bold text-[#0c2d57] group-hover:text-[#e85d04]'
             }`}
           >
             {item.label}
@@ -229,9 +229,9 @@ export const MobileBottomBar = () => {
 
           {/* Glowing orange active underline */}
           <span
-            className={`mt-0.5 h-[3px] rounded-full transition-all duration-300 ${
+            className={`mt-1 h-[2.5px] rounded-full transition-all duration-300 ${
               isActive
-                ? 'w-7 bg-gradient-to-r from-[#ff9f1c] via-[#ff6b1a] to-[#ff9f1c] shadow-[0_0_8px_rgba(255,107,26,0.75)] opacity-100'
+                ? 'w-5 bg-gradient-to-r from-[#ff9f1c] via-[#ff6b1a] to-[#ff9f1c] shadow-[0_0_6px_rgba(255,107,26,0.75)] opacity-100'
                 : 'w-0 opacity-0'
             }`}
             aria-hidden="true"
@@ -259,16 +259,16 @@ export const MobileBottomBar = () => {
         </div>
 
         {/* Main Glossy White Pill Surface */}
-        <div className="relative flex items-center justify-between bg-gradient-to-b from-[#ffffff] via-[#f8fafc] to-[#eef2f7] rounded-[26px] border border-white px-1 sm:px-2 pt-1.5 pb-1 shadow-[inset_0_2px_6px_rgba(255,255,255,0.95)]">
+        <div className="relative flex items-center justify-between bg-gradient-to-b from-[#ffffff] via-[#f8fafc] to-[#eef2f7] rounded-[24px] border border-white px-2 sm:px-3 pt-1.5 pb-1 shadow-[inset_0_2px_6px_rgba(255,255,255,0.95)]">
           {/* Left 3 Items */}
-          <div className="flex items-center flex-1 justify-around min-w-0">
+          <div className="flex items-center flex-1 justify-around gap-0.5 min-w-0">
             {renderStandardItem(navItems[0], false)}
             {renderStandardItem(navItems[1], true)}
             {renderStandardItem(navItems[2], true)}
           </div>
 
           {/* Center Floating Shop Hero Button */}
-          <div className="relative shrink-0 w-[68px] sm:w-[76px] flex justify-center">
+          <div className="relative shrink-0 w-[64px] sm:w-[74px] flex justify-center mx-0.5">
             <Link
               to={shopItem.path}
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
@@ -278,7 +278,7 @@ export const MobileBottomBar = () => {
               {/* Decorative Orange Burst Rays (top-left & top-right) */}
               <svg
                 viewBox="0 0 92 26"
-                className="w-[78px] sm:w-[86px] h-5 -mb-2.5 pointer-events-none"
+                className="w-[74px] sm:w-[84px] h-5 -mb-2.5 pointer-events-none"
                 aria-hidden="true"
               >
                 <path d="M16 20L8 12" stroke="#ff8a00" strokeWidth="3.2" strokeLinecap="round" />
@@ -289,14 +289,14 @@ export const MobileBottomBar = () => {
 
               {/* Outer Glowing Orange Halo Ring */}
               <div
-                className={`p-[3.5px] rounded-full bg-gradient-to-b from-[#ffc23c] via-[#ff7b14] to-[#e8560a] shadow-[0_6px_20px_rgba(242,100,25,0.5)] transition-transform duration-300 group-hover:scale-105 group-active:scale-95 ${
-                  isShopActive ? 'ring-2 ring-amber-300/80 shadow-[0_8px_24px_rgba(255,123,20,0.68)]' : ''
+                className={`p-[3px] rounded-full bg-gradient-to-b from-[#ffc23c] via-[#ff7b14] to-[#e8560a] shadow-[0_6px_18px_rgba(242,100,25,0.48)] transition-transform duration-300 group-hover:scale-105 group-active:scale-95 ${
+                  isShopActive ? 'ring-2 ring-amber-300/80 shadow-[0_8px_22px_rgba(255,123,20,0.68)]' : ''
                 }`}
               >
                 {/* Inner Crisp White Ring */}
                 <div className="p-[2px] rounded-full bg-white">
                   {/* Deep Glossy Navy Circle */}
-                  <div className="w-[54px] h-[54px] sm:w-[60px] sm:h-[60px] rounded-full bg-gradient-to-b from-[#174b80] via-[#0c2d57] to-[#05172e] flex flex-col items-center justify-center shadow-[inset_0_3px_8px_rgba(255,255,255,0.28)]">
+                  <div className="w-[52px] h-[52px] sm:w-[58px] sm:h-[58px] rounded-full bg-gradient-to-b from-[#174b80] via-[#0c2d57] to-[#05172e] flex flex-col items-center justify-center shadow-[inset_0_3px_8px_rgba(255,255,255,0.28)]">
                     {/* White Shopping Bag with Orange Heart */}
                     <svg viewBox="0 0 32 30" className="w-6 h-6 sm:w-7 sm:h-7 -mt-0.5 drop-shadow-[0_2px_3px_rgba(0,0,0,0.3)]" aria-hidden="true">
                       <path
@@ -322,7 +322,7 @@ export const MobileBottomBar = () => {
           </div>
 
           {/* Right 3 Items */}
-          <div className="flex items-center flex-1 justify-around min-w-0">
+          <div className="flex items-center flex-1 justify-around gap-0.5 min-w-0">
             {renderStandardItem(navItems[4], false)}
             {renderStandardItem(navItems[5], true)}
             {renderStandardItem(navItems[6], true)}
