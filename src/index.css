@@ -675,21 +675,21 @@ body {
 }
 
 .category-coverflow-card {
-  --bg-top: #fdf6ec;
-  --bg-bot: #f2dec3;
-  --halo: rgba(255, 250, 240, 0.92);
-  --ink: #6b4423;
+  --bg-top: #1d6478;
+  --bg-bot: #0f3b4a;
+  --ink: #ffffff;
+  --cta-hover-ink: #0f3b4a;
   flex: 0 0 var(--w);
   width: var(--w);
   height: var(--h);
-  background: linear-gradient(170deg, var(--bg-top) 0%, var(--bg-bot) 100%);
+  background: linear-gradient(165deg, var(--bg-top) 0%, var(--bg-bot) 100%);
   color: var(--ink);
   border-radius: 999px 999px 28px 28px;
-  border: 1px solid rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   scroll-snap-align: center;
   box-shadow:
-    0 22px 45px -12px rgba(30, 20, 15, 0.16),
-    inset 0 2px 10px rgba(255, 255, 255, 0.75);
+    0 24px 48px -12px rgba(15, 23, 42, 0.34),
+    inset 0 2px 10px rgba(255, 255, 255, 0.18);
   will-change: transform;
   transform:
     translateX(calc(var(--p, 0) * -22px))
@@ -697,55 +697,54 @@ body {
     rotateY(calc(var(--p, 0) * -24deg))
     rotateZ(calc(var(--p, 0) * 1.4deg))
     scale(calc(1.04 - var(--abs, 0) * 0.15));
-  opacity: calc(1 - var(--abs, 0) * 0.18);
+  opacity: calc(1 - var(--abs, 0) * 0.14);
   transition: box-shadow 0.35s ease, border-color 0.35s ease;
 }
 
 .category-coverflow-card[data-active="true"] {
   box-shadow:
-    0 32px 60px -16px rgba(30, 20, 15, 0.24),
-    0 0 0 1px rgba(255, 255, 255, 0.95),
-    inset 0 2px 14px rgba(255, 255, 255, 0.9);
+    0 34px 64px -16px rgba(15, 23, 42, 0.44),
+    0 0 0 1px rgba(255, 255, 255, 0.42),
+    inset 0 2px 14px rgba(255, 255, 255, 0.26);
 }
 
 .category-coverflow-card:hover {
   box-shadow:
-    0 34px 66px -14px rgba(30, 20, 15, 0.28),
-    inset 0 2px 16px rgba(255, 255, 255, 0.95);
+    0 36px 68px -14px rgba(15, 23, 42, 0.5),
+    inset 0 2px 16px rgba(255, 255, 255, 0.32);
 }
 
 .category-arch-frame {
   position: absolute;
-  inset: 10px;
-  border-radius: 999px 999px 20px 20px;
-  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
-  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.35);
+  inset: 9px;
+  border-radius: 999px 999px 21px 21px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
 }
 
-.category-arch-halo {
-  position: absolute;
-  inset: 12% 10%;
-  border-radius: 999px;
-  background: radial-gradient(circle, var(--halo) 0%, rgba(255, 255, 255, 0) 72%);
-  pointer-events: none;
+.category-arch-window {
+  border-radius: 999px 999px 20px 20px;
+  background: radial-gradient(circle at 50% 42%, #ffffff 0%, #f8f5ef 100%);
+  box-shadow:
+    inset 0 4px 14px rgba(15, 23, 42, 0.08),
+    0 6px 18px rgba(0, 0, 0, 0.14);
 }
 
 .category-arch-cta {
-  border: 1px solid;
-  background: rgba(255, 255, 255, 0.55);
-  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.4) !important;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
 }
 
 .category-coverflow-card:hover .category-arch-cta {
-  background: var(--ink);
-  color: #ffffff !important;
-  border-color: var(--ink) !important;
-  box-shadow: 0 8px 18px -6px rgba(0, 0, 0, 0.28);
+  background: #ffffff;
+  color: var(--cta-hover-ink) !important;
+  border-color: #ffffff !important;
+  box-shadow: 0 10px 22px -6px rgba(0, 0, 0, 0.35);
 }
 
-.category-arch-k1 { --bg-top: #fdf6ec; --bg-bot: #eed8bc; --halo: rgba(255, 251, 242, 0.95); --ink: #6e451e; }
-.category-arch-k2 { --bg-top: #f2eefc; --bg-bot: #d9cff6; --halo: rgba(252, 250, 255, 0.95); --ink: #473282; }
-.category-arch-k3 { --bg-top: #fff0f2; --bg-bot: #f5cfd6; --halo: rgba(255, 249, 250, 0.95); --ink: #7d1e33; }
-.category-arch-k4 { --bg-top: #f1f8ec; --bg-bot: #cfe3be; --halo: rgba(250, 255, 247, 0.95); --ink: #2f5722; }
-.category-arch-k5 { --bg-top: #edf6fc; --bg-bot: #c8def0; --halo: rgba(248, 253, 255, 0.95); --ink: #1f4d73; }
+.category-arch-k1 { --bg-top: #1d6478; --bg-bot: #0f3b4a; --ink: #ffffff; --cta-hover-ink: #0f3b4a; }
+.category-arch-k2 { --bg-top: #dd6b34; --bg-bot: #9d3c13; --ink: #ffffff; --cta-hover-ink: #9d3c13; }
+.category-arch-k3 { --bg-top: #236e56; --bg-bot: #113e30; --ink: #ffffff; --cta-hover-ink: #113e30; }
+.category-arch-k4 { --bg-top: #803154; --bg-bot: #4b1830; --ink: #ffffff; --cta-hover-ink: #4b1830; }
+.category-arch-k5 { --bg-top: #344f8c; --bg-bot: #1c2c54; --ink: #ffffff; --cta-hover-ink: #1c2c54; }
 

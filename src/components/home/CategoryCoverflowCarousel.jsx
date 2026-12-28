@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, ArrowUpRight, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ArrowUpRight } from 'lucide-react';
 import { getCategoryDisplayImage } from '../../utils/categoryImages';
 
 const CARD_THEMES = [
@@ -213,7 +213,6 @@ export const CategoryCoverflowCarousel = ({ categories = [] }) => {
       <div ref={scrollerRef} className="category-coverflow-scroller">
         {renderedItems.map(({ cat, originalIdx, key }) => {
           const theme = CARD_THEMES[originalIdx % CARD_THEMES.length];
-          const numLabel = String(originalIdx + 1).padStart(2, '0');
 
           return (
             <Link
@@ -224,40 +223,22 @@ export const CategoryCoverflowCarousel = ({ categories = [] }) => {
               {/* Soft decorative double-hairline arch frame */}
               <div className="category-arch-frame pointer-events-none" />
 
-              {/* Top index + botanical tag */}
-              <div className="relative z-10 flex items-center justify-between pt-3 px-2.5">
-                <span
-                  className="font-serif text-[13px] font-bold tracking-widest opacity-60"
-                  style={{ color: 'var(--ink)' }}
-                >
-                  {numLabel}
-                </span>
-                <span
-                  className="inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-[0.16em] opacity-75"
-                  style={{ color: 'var(--ink)' }}
-                >
-                  <Sparkles className="w-2.5 h-2.5" />
-                  {theme.label}
-                </span>
-              </div>
-
-              {/* Arched Product Pedestal (white JPEG edges melt cleanly with mix-blend-multiply) */}
-              <div className="relative z-10 flex-1 my-2.5 mx-1.5 flex items-center justify-center">
-                <div className="category-arch-halo" />
-                <div className="relative w-full h-full flex items-center justify-center p-2.5">
+              {/* Crisp Ivory Arched Product Window */}
+              <div className="category-arch-window relative z-10 flex-1 mt-1 mx-1 flex items-center justify-center overflow-hidden">
+                <div className="relative w-full h-full flex items-center justify-center p-4">
                   <img
                     src={getCategoryDisplayImage(cat, originalIdx)}
                     alt={cat.name}
-                    className="w-full h-full max-h-[195px] sm:max-h-[225px] object-contain mix-blend-multiply transition-transform duration-500 ease-out group-hover:-translate-y-2 group-hover:scale-105 drop-shadow-[0_14px_18px_rgba(0,0,0,0.14)]"
+                    className="w-full h-full max-h-[195px] sm:max-h-[225px] object-contain mix-blend-multiply transition-transform duration-500 ease-out group-hover:-translate-y-2 group-hover:scale-105 drop-shadow-[0_12px_16px_rgba(0,0,0,0.12)]"
                     draggable={false}
                   />
                 </div>
                 {/* Soft pedestal reflection shadow */}
-                <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-24 h-2.5 rounded-full bg-black/10 blur-md transition-all duration-500 group-hover:w-20 group-hover:opacity-60" />
+                <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 w-24 h-2.5 rounded-full bg-black/10 blur-md transition-all duration-500 group-hover:w-20 group-hover:opacity-60" />
               </div>
 
               {/* Editorial Footer */}
-              <div className="relative z-10 text-center px-2 pb-2 space-y-2.5">
+              <div className="relative z-10 text-center px-2 pt-3 pb-2 space-y-2">
                 <div className="flex items-center justify-center gap-2 opacity-35">
                   <span className="h-px w-6" style={{ background: 'var(--ink)' }} />
                   <span className="w-1.5 h-1.5 rotate-45" style={{ background: 'var(--ink)' }} />
