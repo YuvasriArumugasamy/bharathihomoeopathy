@@ -104,7 +104,7 @@ export const PwaInstallPrompt = () => {
   if (!showPrompt || installed) return null;
 
   return (
-    <div className="fixed bottom-20 lg:bottom-6 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 animate-slide-up font-serif">
+    <div className="fixed bottom-40 left-4 right-4 sm:bottom-24 sm:left-6 sm:right-auto lg:bottom-6 sm:max-w-md z-[60] animate-slide-up font-serif">
       <div 
         className={`text-white p-4 sm:p-5 rounded-3xl shadow-2xl border backdrop-blur-xl flex items-center justify-between gap-4 ${
           isAdmin 
@@ -158,8 +158,9 @@ export const PwaInstallPrompt = () => {
           )}
 
           <button
+            type="button"
             onClick={handleDismiss}
-            className="p-1.5 text-white/60 hover:text-white rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
+            className="p-1.5 text-white/80 hover:text-white bg-white/10 hover:bg-white/20 rounded-lg transition-colors cursor-pointer"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
