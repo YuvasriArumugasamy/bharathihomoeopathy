@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, X, ZoomIn } from 'lucide-react';
 import { assets } from '../../assets';
 import { SectionHeader } from './SectionHeader';
@@ -121,14 +122,14 @@ export const ClinicGallerySection = () => {
         ))}
       </div>
 
-      {/* Full-size Lightbox Modal */}
-      {selectedIndex !== null && GALLERY_ITEMS[selectedIndex] && (
+      {/* Full-size Lightbox Modal (portaled to body so it covers the full screen above navbar) */}
+      {selectedIndex !== null && GALLERY_ITEMS[selectedIndex] && createPortal(
         <div
           role="dialog"
           aria-modal="true"
           aria-label={GALLERY_ITEMS[selectedIndex].title}
           onClick={() => setSelectedIndex(null)}
-          className="fixed inset-0 z-[120] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[9999] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4"
         >
           <button
             type="button"
@@ -181,7 +182,8 @@ export const ClinicGallerySection = () => {
           >
             <ChevronRight className="w-5 h-5" />
           </button>
-        </div>
+        </div>,
+        document.body
       )}
     </section>
   );

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 
 const reviewImageModules = import.meta.glob('../../assets/review/*.{png,jpg,jpeg,webp}', {
@@ -116,14 +117,14 @@ export const GoogleReviewsCarousel = () => {
         </div>
       </div>
 
-      {/* Lightbox Modal for full-size review reading */}
-      {selectedIndex !== null && reviewImages[selectedIndex] && (
+      {/* Lightbox Modal for full-size review reading (portaled to body) */}
+      {selectedIndex !== null && reviewImages[selectedIndex] && createPortal(
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Review Preview"
           onClick={() => setSelectedIndex(null)}
-          className="fixed inset-0 z-[120] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[9999] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4"
         >
           <button
             type="button"
@@ -168,7 +169,8 @@ export const GoogleReviewsCarousel = () => {
           >
             <ChevronRight className="w-5 h-5" />
           </button>
-        </div>
+        </div>,
+        document.body
       )}
     </section>
   );
