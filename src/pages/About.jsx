@@ -390,67 +390,146 @@ export const About = () => {
 
       </section>
 
-      {/* 6. Meet Dr. Bharathi Section (With Real Photo assets.bharathi) */}
+      {/* 6. Meet Dr. Bharathi Section (Editorial Profile Card) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-white rounded-3xl border border-slate-100 p-6 sm:p-10 shadow-sm">
-          
-          {/* Doctor Portrait */}
-          <div className="lg:col-span-4 rounded-2xl overflow-hidden aspect-[4/5] bg-slate-100 shadow-md border-2 border-white">
-            <img
-              src={assets.bharathi}
-              alt="Dr. Bharathi - Qualified Homeopathic Doctor"
-              className="w-full h-full object-cover"
-            />
-          </div>
+        <ScrollReveal direction="up" duration={750}>
+          <div className="relative bg-white/95 backdrop-blur-xl rounded-[2rem] border border-slate-200/90 p-6 sm:p-10 lg:p-12 shadow-[0_20px_50px_-20px_rgba(11,52,77,0.18)] overflow-hidden">
+            {/* Top Brand Accent Bar */}
+            <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-[#0b344d] via-brandOrange-500 to-amber-400" />
 
-          {/* Center Details */}
-          <div className="lg:col-span-8 space-y-4">
-            <div>
-              <h3 className="text-2xl font-extrabold text-[#0b1727] tracking-tight">
-                Meet Dr. Bharathi
-              </h3>
-              <span className="text-xs font-bold text-[#e05a1e] uppercase tracking-wider block mt-0.5">
-                Qualified Homeopathic Doctor
-              </span>
+            {/* Soft Ambient Glows */}
+            <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-amber-100/50 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-sky-100/50 blur-3xl" />
+
+            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+              {/* Left: Layered Doctor Portrait */}
+              <div className="lg:col-span-5 relative mx-auto w-full max-w-sm lg:max-w-none">
+                {/* Decorative Offset Frame */}
+                <div className="absolute -inset-2 rounded-[1.75rem] bg-gradient-to-br from-[#0b344d]/15 via-amber-400/20 to-brandOrange-500/20 -rotate-2 pointer-events-none" />
+
+                <div className="relative rounded-3xl overflow-hidden aspect-[4/5] bg-slate-100 shadow-xl border-4 border-white">
+                  <img
+                    src={assets.bharathi}
+                    alt="Dr. K. Lakshmi Bharathi - Qualified Homeopathic Doctor"
+                    className="w-full h-full object-cover object-top"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#0b1727]/85 via-[#0b1727]/35 to-transparent pointer-events-none" />
+
+                  {/* Top-Right Experience Pill */}
+                  <div className="absolute top-3.5 right-3.5 px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-md shadow-md border border-amber-200/80 flex items-center gap-1.5">
+                    <Award className="w-3.5 h-3.5 text-brandOrange-500" />
+                    <span className="text-[11px] font-black text-[#0b1727]">10+ Yrs Exp</span>
+                  </div>
+
+                  {/* Bottom-Left Credential Overlay */}
+                  <div className="absolute bottom-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2 text-white">
+                    <div>
+                      <p className="text-xs font-black tracking-wide">Dr. K. Lakshmi Bharathi</p>
+                      <p className="text-[10.5px] font-semibold text-amber-300">B.H.M.S. • Consultant Homoeopath</p>
+                    </div>
+                    <span className="w-8 h-8 rounded-full bg-emerald-500/90 text-white flex items-center justify-center shadow-md shrink-0">
+                      <BadgeCheck className="w-4 h-4" />
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right: Editorial Bio & Highlights */}
+              <div className="lg:col-span-7 space-y-5">
+                <div className="space-y-2">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-50 border border-orange-200/80 text-[10.5px] font-black text-brandOrange-600 uppercase tracking-widest">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Lead Consultant Homoeopath
+                  </span>
+                  <h3 className="text-2xl sm:text-3xl font-extrabold text-[#0b1727] tracking-tight leading-tight">
+                    Meet Dr. K. Lakshmi Bharathi
+                  </h3>
+                  <p className="text-xs sm:text-sm font-semibold italic text-[#0b344d]/80 border-l-3 border-brandOrange-500 pl-3">
+                    &ldquo;Gentle, root-cause homeopathic healing tailored for every individual and family.&rdquo;
+                  </p>
+                </div>
+
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  Dr. Bharathi is a dedicated homeopathic practitioner with over 10 years of clinical experience in treating acute and chronic conditions naturally, focusing on safe, personalized care for lasting wellness.
+                </p>
+
+                {/* 2x2 Highlight Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="flex items-start gap-2.5 p-3 rounded-2xl bg-slate-50/90 border border-slate-200/70">
+                    <div className="w-8 h-8 rounded-xl bg-sky-100 text-[#0b344d] flex items-center justify-center shrink-0">
+                      <Award className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-extrabold text-slate-900">B.H.M.S. Qualified</p>
+                      <p className="text-[11px] text-slate-500">Bachelor of Homeopathic Medicine &amp; Surgery</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-2.5 p-3 rounded-2xl bg-slate-50/90 border border-slate-200/70">
+                    <div className="w-8 h-8 rounded-xl bg-orange-100 text-brandOrange-600 flex items-center justify-center shrink-0">
+                      <Heart className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-extrabold text-slate-900">Specialized Care</p>
+                      <p className="text-[11px] text-slate-500">Women&apos;s Health, Child Care, Skin, Allergy &amp; Stress</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-2.5 p-3 rounded-2xl bg-slate-50/90 border border-slate-200/70">
+                    <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                      <Leaf className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-extrabold text-slate-900">Holistic Approach</p>
+                      <p className="text-[11px] text-slate-500">Constitutional &amp; patient-centric remedies</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-2.5 p-3 rounded-2xl bg-slate-50/90 border border-slate-200/70">
+                    <div className="w-8 h-8 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center shrink-0">
+                      <ShieldCheck className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-extrabold text-slate-900">All Age Groups</p>
+                      <p className="text-[11px] text-slate-500">Safe, gentle care from infants to seniors</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* CTA + Doctor Signature Row */}
+                <div className="pt-2 flex flex-wrap items-center justify-between gap-4 border-t border-slate-100">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Link
+                      to="/appointment"
+                      className="btn-gradient-orange inline-flex items-center gap-2 shadow-lg shadow-orange-500/25"
+                    >
+                      <Calendar className="w-4 h-4" />
+                      <span>Book Appointment</span>
+                    </Link>
+                    <Link
+                      to="/contact"
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-bold text-[#0b344d] bg-sky-50 hover:bg-sky-100 border border-sky-200/80 transition-colors"
+                    >
+                      <span>Contact Clinic</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+
+                  <div className="text-right">
+                    <img
+                      src={assets.doctorSignature}
+                      alt="Dr. K. Lakshmi Bharathi Signature"
+                      className="h-9 object-contain ml-auto"
+                    />
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                      Dr. K. Lakshmi Bharathi, B.H.M.S.
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
-
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Dr. Bharathi is a dedicated homeopathic practitioner with over 10 years of experience in treating acute and chronic diseases naturally.
-            </p>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Her mission is to provide safe, effective and personalized homeopathic care for a healthier tomorrow.
-            </p>
-
-            <ul className="space-y-2 text-xs font-semibold text-slate-700">
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#e05a1e] shrink-0" />
-                <span>B.H.M.S - Bachelor of Homeopathic Medicine & Surgery</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#e05a1e] shrink-0" />
-                <span>Expertise in Women's Health, Child Care, Skin, Allergy, Stress & More</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#e05a1e] shrink-0" />
-                <span>Holistic and patient-centric approach</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#e05a1e] shrink-0" />
-                <span>Compassionate care for all age groups</span>
-              </li>
-            </ul>
-
-            <div className="pt-2">
-              <Link
-                to="/appointment"
-                className="btn-gradient-orange inline-flex items-center gap-2"
-              >
-                <Calendar className="w-4 h-4" />
-                <span>Book Appointment</span>
-              </Link>
-            </div>
           </div>
-        </div>
+        </ScrollReveal>
       </section>
 
       {/* 7. Inside Our Clinic & Care Gallery */}
