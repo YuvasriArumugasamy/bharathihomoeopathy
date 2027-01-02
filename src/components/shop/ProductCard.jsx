@@ -78,15 +78,9 @@ export const ProductCard = ({ product }) => {
   const whatsappUrl = `https://wa.me/919025854711?text=${whatsappMessage}`;
 
   return (
-    <div className="bg-white rounded-[24px] border border-[#dce8e4] hover:border-[#0e4a43]/40 shadow-[0_6px_24px_-8px_rgba(14,74,67,0.12)] hover:shadow-[0_20px_42px_-12px_rgba(14,74,67,0.22)] hover:-translate-y-1 transition-all duration-300 flex flex-col overflow-hidden group h-full w-full p-2">
-      {/* Curved Apothecary Studio Image Pedestal */}
-      <div className="relative w-full aspect-[4/3] rounded-[18px] rounded-b-[26px] bg-gradient-to-br from-[#eef6f2] via-[#faf8f4] to-[#e4f0eb] overflow-hidden shrink-0">
-        {/* Soft decorative radial halo behind product */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(circle_at_50%_46%,rgba(255,255,255,0.92)_0%,rgba(255,255,255,0)_68%)] pointer-events-none"
-        />
-
+    <div className="bg-white rounded-[24px] border border-[#dce8e4] hover:border-[#0e4a43]/40 shadow-[0_6px_24px_-8px_rgba(14,74,67,0.12)] hover:shadow-[0_20px_42px_-12px_rgba(14,74,67,0.22)] hover:-translate-y-1 transition-all duration-300 flex flex-col overflow-hidden group h-full w-full">
+      {/* Full, Crystal-Clear Product Image Area */}
+      <div className="relative w-full aspect-[4/3] bg-white border-b border-slate-100 overflow-hidden shrink-0">
         {/* Subtle Top-Left WhatsApp Floating Button */}
         <a
           href={whatsappUrl}
@@ -101,7 +95,7 @@ export const ProductCard = ({ product }) => {
         </a>
 
         {/* Top-Right Frosted Floating Action Pill */}
-        <div className="absolute top-2.5 right-2.5 z-10 flex flex-col gap-1 p-1 rounded-full bg-white/85 backdrop-blur-md border border-white shadow-[0_4px_14px_rgba(14,74,67,0.12)]">
+        <div className="absolute top-2.5 right-2.5 z-10 flex flex-col gap-1 p-1 rounded-full bg-white/95 backdrop-blur-md border border-slate-200/70 shadow-[0_4px_14px_rgba(14,74,67,0.12)]">
           <button
             type="button"
             onClick={handleWishlistToggle}
@@ -141,7 +135,7 @@ export const ProductCard = ({ product }) => {
 
         <Link
           to={`/product/${productId}`}
-          className="relative z-[1] w-full h-full flex items-center justify-center p-3"
+          className="block w-full h-full bg-white"
         >
           <img
             src={resolveProductImage(product)}
@@ -152,7 +146,7 @@ export const ProductCard = ({ product }) => {
                 e.currentTarget.src = fallback;
               }
             }}
-            className={`w-full h-full object-contain mix-blend-multiply group-hover:scale-108 group-hover:-translate-y-1 transition-all duration-500 ease-out drop-shadow-[0_10px_14px_rgba(14,74,67,0.12)] ${
+            className={`w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 ease-out ${
               isOutOfStock ? 'opacity-40 grayscale-[45%]' : ''
             }`}
             loading="lazy"
@@ -167,7 +161,7 @@ export const ProductCard = ({ product }) => {
       </div>
 
       {/* Editorial Body */}
-      <div className="flex-1 flex flex-col justify-between px-2 pt-3 pb-1.5 gap-2.5">
+      <div className="flex-1 flex flex-col justify-between px-3.5 pt-3 pb-3.5 gap-2.5">
         <div className="space-y-1.5">
           {/* Category + Rating Micro-Row */}
           <div className="flex items-center justify-between gap-2">
