@@ -15,8 +15,6 @@ import {
   Layers,
   Activity,
   Check,
-  Globe,
-  HandHeart,
   FileText,
   UserCheck,
   Trophy,
@@ -33,37 +31,6 @@ import { ScrollReveal } from '../components/common/ScrollReveal';
 import { ClinicGallerySection } from '../components/common/ClinicGallerySection';
 
 export const About = () => {
-  const timeline = [
-    {
-      year: "2015",
-      title: "The Beginning",
-      desc: "Started with a small clinic with a vision to bring natural and holistic healing to the community.",
-      icon: <Leaf className="w-6 h-6 text-emerald-600" />,
-      bg: "bg-emerald-50"
-    },
-    {
-      year: "2017",
-      title: "Growing Trust",
-      desc: "Gained the trust of patients through effective treatment and compassionate care.",
-      icon: <Users className="w-6 h-6 text-sky-600" />,
-      bg: "bg-sky-50"
-    },
-    {
-      year: "2020",
-      title: "Expanding Services",
-      desc: "Expanded our services and online presence to reach more people.",
-      icon: <Globe className="w-6 h-6 text-indigo-600" />,
-      bg: "bg-indigo-50"
-    },
-    {
-      year: "2024+",
-      title: "Continuing Commitment",
-      desc: "Continuing our commitment to health, healing and happiness for all.",
-      icon: <HandHeart className="w-6 h-6 text-teal-600" />,
-      bg: "bg-teal-50"
-    }
-  ];
-
   const whyChooseUs = [
     {
       title: "Natural & Safe",
@@ -336,61 +303,6 @@ export const About = () => {
           </div>
 
         </div>
-      </section>
-
-      {/* 3. Our Journey Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        
-        {/* Section Heading */}
-        <SectionHeader title="Our Journey" />
-
-        <div className="relative">
-          {/* Connecting Line between timeline steps on desktop */}
-          <div className="hidden lg:block absolute top-[72px] left-16 right-16 h-1 bg-gradient-to-r from-emerald-400 via-sky-400 via-indigo-400 to-teal-400 opacity-20 rounded-full z-0" />
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 relative z-10">
-            {timeline.map((step, idx) => {
-              const iconGradients = [
-                'from-emerald-500 to-teal-400 shadow-emerald-500/25 ring-emerald-500/10',
-                'from-[#0b344d] to-[#18587c] shadow-[#0b344d]/25 ring-sky-500/10',
-                'from-purple-600 to-indigo-500 shadow-purple-500/25 ring-purple-500/10',
-                'from-teal-500 to-emerald-400 shadow-teal-500/25 ring-teal-500/10'
-              ];
-              const iconColor = iconGradients[idx % iconGradients.length];
-
-              return (
-                <div 
-                  key={idx} 
-                  className="bg-white/95 backdrop-blur-2xl rounded-3xl border border-slate-200/90 shadow-[0_10px_35px_rgba(15,23,42,0.06)] p-6 sm:p-7 text-center relative hover:shadow-2xl hover:shadow-orange-500/10 hover:-translate-y-2 hover:border-brandOrange-400/60 transition-all duration-300 group overflow-hidden flex flex-col items-center"
-                >
-                  {/* Top Highlight Bar */}
-                  <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-brandOrange-500 via-amber-400 to-[#0b344d] opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-
-                  {/* Year Badge Pill */}
-                  <span className="inline-block px-3.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-gradient-to-r from-brandOrange-500 to-amber-500 text-white shadow-md shadow-orange-500/25 mb-4 group-hover:scale-105 transition-transform duration-300">
-                    {step.year}
-                  </span>
-
-                  {/* Icon Pod */}
-                  <div className={`w-14 h-14 rounded-2xl bg-gradient-to-tr ${iconColor} text-white flex items-center justify-center shadow-md ring-4 transition-all duration-300 group-hover:scale-110 group-hover:-rotate-3 mb-3`}>
-                    {React.cloneElement(step.icon, { className: "w-6 h-6 text-white" })}
-                  </div>
-                  
-                  {/* Title */}
-                  <h3 className="font-extrabold text-base text-slate-900 group-hover:text-brandOrange-600 transition-colors leading-tight">
-                    {step.title}
-                  </h3>
-                  
-                  {/* Description */}
-                  <p className="text-xs text-slate-500 font-medium leading-relaxed mt-2">
-                    {step.desc}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
       </section>
 
       {/* 4. Live Counter Metrics Strip */}
