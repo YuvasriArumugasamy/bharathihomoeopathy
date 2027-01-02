@@ -27,6 +27,7 @@ import { useToast } from '../context/ToastContext';
 import { ProductCard } from '../components/shop/ProductCard';
 import { CategoryCoverflowCarousel } from '../components/home/CategoryCoverflowCarousel';
 import { GoogleReviewsCarousel } from '../components/home/GoogleReviewsCarousel';
+import { ClinicGallerySection } from '../components/common/ClinicGallerySection';
 import { SectionHeader } from '../components/common/SectionHeader';
 import { ScrollReveal } from '../components/common/ScrollReveal';
 import { filterLegacySeedCategories } from '../utils/categoryDefaults';
@@ -599,7 +600,10 @@ export const Home = () => {
         </div>
       </section>
 
-      {/* 7. Patient Google Reviews Screenshot Carousel */}
+      {/* 7. Inside Our Clinic & Care Gallery */}
+      <ClinicGallerySection />
+
+      {/* 8. Patient Google Reviews Screenshot Carousel */}
       <GoogleReviewsCarousel />
 
     </div>

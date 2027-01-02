@@ -28,6 +28,14 @@ import logoBg1Img from './logo bg1.webp';
 import logoBg3Img from './logo bg 3.webp';
 import loginBgImg from './login bg.webp';
 
+import clinicPosterImg from './Bharathi Homoeopathy Clinic Promotional Poster.png';
+import clinicNurseBabyImg from './Nurturing Nurse with Baby.png';
+import clinicCabinetImg from './Organised Homeopathic Medicine Cabinet.png';
+import clinicNightImg from './Bharathi Homoeopathy Clinic at Night.png';
+import clinicReceptionImg from './clinic/clinic-reception.jpg';
+import doctorConsultationImg from './clinic/doctor-consultation.jpg';
+import doctorClinicDeskImg from './clinic/doctor-clinic-desk.jpg';
+
 export const assets = {
   logo: logoImg,
   logoBg1: logoBg1Img,
@@ -61,7 +69,14 @@ export const assets = {
   p8: p8Img,
   p9: p9Img,
   p10: p10Img,
-  p11: p11Img
+  p11: p11Img,
+  clinicPoster: clinicPosterImg,
+  clinicNurseBaby: clinicNurseBabyImg,
+  clinicCabinet: clinicCabinetImg,
+  clinicNight: clinicNightImg,
+  clinicReception: clinicReceptionImg,
+  doctorConsultation: doctorConsultationImg,
+  doctorClinicDesk: doctorClinicDeskImg
 };
 
 export default assets;

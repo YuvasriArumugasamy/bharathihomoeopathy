@@ -28,6 +28,7 @@ import { assets } from '../assets';
 import animoCoverRingMp4 from '../assets/animo-cover-ring-vertical-960p.mp4';
 import { SectionHeader } from '../components/common/SectionHeader';
 import { ScrollReveal } from '../components/common/ScrollReveal';
+import { ClinicGallerySection } from '../components/common/ClinicGallerySection';
 
 export const About = () => {
   const timeline = [
@@ -513,7 +514,10 @@ export const About = () => {
         </div>
       </section>
 
-      {/* 7. Certifications & Member Section */}
+      {/* 7. Inside Our Clinic & Care Gallery */}
+      <ClinicGallerySection />
+
+      {/* 8. Certifications & Member Section */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         
         <SectionHeader title="Certifications & Member" />
