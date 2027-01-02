@@ -22,7 +22,9 @@ import {
   Trophy,
   Pill,
   SmilePlus,
-  ChevronRight
+  ChevronRight,
+  Landmark,
+  BadgeCheck
 } from 'lucide-react';
 import { assets } from '../assets';
 import animoCoverRingMp4 from '../assets/animo-cover-ring-vertical-960p.mp4';
@@ -102,25 +104,50 @@ export const About = () => {
   ];
 
   const certifications = [
-    { 
-      name: "NATIONAL COMMISSION FOR HOMEOPATHY", 
-      icon: "🏛️"
+    {
+      name: "National Commission for Homeopathy",
+      tag: "Statutory",
+      subtitle: "Recognized Regulatory Standards",
+      icon: Landmark,
+      ringGradient: "from-[#0b344d] to-[#1e5c84]",
+      topBar: "from-[#0b344d] via-[#18587c] to-amber-500",
+      tagClass: "bg-sky-50 text-[#0b344d] border-sky-200/80"
     },
-    { 
-      name: "THE HOMEOPATHIC MEDICAL ASSOCIATION OF INDIA", 
-      icon: "⚕️"
+    {
+      name: "The Homeopathic Medical Association of India",
+      tag: "National",
+      subtitle: "Registered Medical Member",
+      icon: Award,
+      ringGradient: "from-amber-500 to-orange-600",
+      topBar: "from-amber-500 via-orange-500 to-rose-500",
+      tagClass: "bg-amber-50 text-amber-700 border-amber-200/80"
     },
-    { 
-      name: "TAMILNADU HOMEOPATHIC MEDICAL ASSOCIATION", 
-      icon: "🌿"
+    {
+      name: "Tamil Nadu Homeopathic Medical Association",
+      tag: "State",
+      subtitle: "Active State Chapter Member",
+      icon: Leaf,
+      ringGradient: "from-emerald-600 to-teal-600",
+      topBar: "from-emerald-500 via-teal-500 to-[#0b344d]",
+      tagClass: "bg-emerald-50 text-emerald-700 border-emerald-200/80"
     },
-    { 
-      name: "HOMEOPATHY FOR ALL HEALTH FOR ALL", 
-      icon: "🌱"
+    {
+      name: "Homeopathy For All, Health For All",
+      tag: "Mission",
+      subtitle: "Accessible Natural Healing",
+      icon: Heart,
+      ringGradient: "from-rose-500 to-amber-500",
+      topBar: "from-rose-500 via-amber-500 to-emerald-500",
+      tagClass: "bg-rose-50 text-rose-700 border-rose-200/80"
     },
-    { 
-      name: "QUALITY CARE YOU CAN TRUST", 
-      icon: "🛡️"
+    {
+      name: "Quality Care You Can Trust",
+      tag: "Standard",
+      subtitle: "Verified Dispensary & Ethics",
+      icon: ShieldCheck,
+      ringGradient: "from-teal-600 to-[#0b344d]",
+      topBar: "from-teal-500 via-[#0b344d] to-amber-500",
+      tagClass: "bg-teal-50 text-teal-800 border-teal-200/80"
     }
   ];
 
@@ -518,24 +545,59 @@ export const About = () => {
       <ClinicGallerySection />
 
       {/* 8. Certifications & Member Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        
-        <SectionHeader title="Certifications & Member" />
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <SectionHeader
+          title="Certifications & Member"
+          subtitle="Accredited credentials, medical associations & clinical quality standards"
+        />
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-          {certifications.map((cert, idx) => (
-            <div 
-              key={idx} 
-              className="bg-white rounded-2xl border border-slate-200/80 p-5 text-center shadow-sm flex flex-col items-center justify-center gap-3 hover:border-orange-400 hover:shadow-md transition-all"
-            >
-              <div className="text-3xl filter drop-shadow-sm">{cert.icon}</div>
-              <h4 className="text-[10px] sm:text-[11px] font-black text-[#0b1727] tracking-tight leading-tight">
-                {cert.name}
-              </h4>
-            </div>
-          ))}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-5">
+          {certifications.map((cert, idx) => {
+            const IconComponent = cert.icon;
+            return (
+              <ScrollReveal
+                key={idx}
+                direction="up"
+                delay={idx * 70}
+                duration={650}
+                className="h-full"
+              >
+                <div className="group relative h-full bg-white/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 p-5 pt-6 shadow-[0_8px_28px_-12px_rgba(11,52,77,0.14)] hover:shadow-[0_18px_40px_-14px_rgba(11,52,77,0.28)] hover:-translate-y-1.5 hover:border-amber-400/70 transition-all duration-300 overflow-hidden flex flex-col items-center text-center justify-between gap-3.5">
+                  {/* Top Accent Ribbon */}
+                  <div className={`absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r ${cert.topBar}`} />
+
+                  {/* Subtle Corner Seal Watermark */}
+                  <div className="pointer-events-none absolute -bottom-5 -right-5 w-20 h-20 rounded-full border-2 border-dashed border-slate-200/70 opacity-60 group-hover:rotate-45 transition-transform duration-700" />
+
+                  {/* Top Tag Pill */}
+                  <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9.5px] font-black uppercase tracking-widest border ${cert.tagClass}`}>
+                    <BadgeCheck className="w-3 h-3" />
+                    {cert.tag}
+                  </span>
+
+                  {/* Layered Crest Seal Emblem */}
+                  <div className="relative flex items-center justify-center my-0.5">
+                    <div className="w-[70px] h-[70px] rounded-full border border-dashed border-amber-400/60 flex items-center justify-center group-hover:scale-105 transition-transform duration-300">
+                      <div className={`w-14 h-14 rounded-2xl rotate-3 group-hover:rotate-0 bg-gradient-to-br ${cert.ringGradient} text-white flex items-center justify-center shadow-lg transition-transform duration-300`}>
+                        <IconComponent className="w-6 h-6 -rotate-3 group-hover:rotate-0 transition-transform duration-300" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Title & Subtitle */}
+                  <div className="space-y-1 relative z-10">
+                    <h4 className="text-xs sm:text-[12.5px] font-black text-[#0b1727] tracking-tight leading-snug uppercase">
+                      {cert.name}
+                    </h4>
+                    <p className="text-[11px] font-medium text-slate-500 leading-snug">
+                      {cert.subtitle}
+                    </p>
+                  </div>
+                </div>
+              </ScrollReveal>
+            );
+          })}
         </div>
-
       </section>
 
     </div>
