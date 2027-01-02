@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { X, Printer, IndianRupee, ShieldCheck, HeartPulse, Sparkles } from 'lucide-react';
 import { assets } from '../../assets';
 
@@ -48,8 +49,8 @@ export const OrderInvoiceModal = ({ order, isOpen, onClose }) => {
 
   const totalAmount = Number(order.total || 0);
 
-  return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-4 bg-navy-950/70 backdrop-blur-sm print:p-0 print:bg-white print:static">
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-2 sm:p-4 bg-navy-950/75 backdrop-blur-sm print:p-0 print:bg-white print:static">
       <div className="bg-white rounded-2xl sm:rounded-3xl w-full max-w-3xl max-h-[96vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden my-auto print:max-h-none print:shadow-none print:border-none print:rounded-none">
         
         {/* Action Bar (Hidden in Print) */}
@@ -233,7 +234,8 @@ export const OrderInvoiceModal = ({ order, isOpen, onClose }) => {
         </div>
 
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
