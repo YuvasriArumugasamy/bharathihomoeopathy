@@ -32,20 +32,19 @@ import { filterLegacySeedCategories } from '../utils/categoryDefaults';
 import { productService } from '../services/productService';
 
 export const Shop = () => {
-  const [allProducts, setAllProducts] = useState([]);
-  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [allProducts, setAllProducts] = useState(() => productService.getCachedProducts());
+  const [catalogLoading, setCatalogLoading] = useState(() => productService.getCachedProducts().length === 0);
 
-  // The public shop must load the shared MongoDB catalog. Admin localStorage
-  // belongs to that browser only, so it cannot populate a customer's device
-  // or flash stale browser-only products before the live catalog arrives.
+  // Show cached products immediately (0ms) for instant open, then refresh
+  // silently from the shared MongoDB catalog in the background.
   useEffect(() => {
     let cancelled = false;
 
     const loadCatalog = async (force = false) => {
       try {
         const products = await productService.getAllProducts({ force });
-        if (!cancelled) {
-          setAllProducts(Array.isArray(products) ? products : []);
+        if (!cancelled && Array.isArray(products)) {
+          setAllProducts(products);
         }
       } catch (error) {
         console.error('Failed to load the live product catalog:', error);
@@ -54,17 +53,17 @@ export const Shop = () => {
       }
     };
 
-    loadCatalog();
+    loadCatalog(false);
 
-    const handleRefresh = () => loadCatalog(true);
+    const handleRefresh = () => loadCatalog(false);
     const handleStorage = (event) => {
       if (!event?.key || event.key === 'admin_products_store' || event.key === 'drBharathiProductsCatalog') {
-        loadCatalog(true);
+        loadCatalog(false);
       }
     };
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
-        loadCatalog(true);
+        loadCatalog(false);
       }
     };
 
@@ -109,25 +108,32 @@ export const Shop = () => {
     setSelectedCategory(cat);
   }, [searchParams]);
 
-  const [adminCategories, setAdminCategories] = useState([]);
+  const [adminCategories, setAdminCategories] = useState(() => {
+    try {
+      const raw = localStorage.getItem('admin_categories_store');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return filterLegacySeedCategories(parsed);
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return [];
+  });
 
   useEffect(() => {
     let cancelled = false;
     
-    // ALWAYS load from backend MongoDB (ignore localStorage completely for shop page)
+    // Load from backend MongoDB and silently update cached categories
     const loadCategories = async () => {
       try {
-        const cats = await categoryService.getCategories({ minimal: true, force: true });
+        const cats = await categoryService.getCategories({ minimal: true });
         if (!cancelled && Array.isArray(cats)) {
           const filtered = filterLegacySeedCategories(cats);
-          console.log('✅ Shop categories loaded from backend:', filtered.length, 'categories');
           setAdminCategories(filtered);
         }
       } catch (error) {
         console.error('❌ Failed to load categories from backend:', error);
-        // Don't use localStorage as fallback for shop page
-        // Shop should only show what's in MongoDB
-        setAdminCategories([]);
       }
     };
     
@@ -716,9 +722,21 @@ export const Shop = () => {
               ) : (
                 <div className="bg-white rounded-xl border border-slate-200 p-8 text-center space-y-3">
                   {catalogLoading ? (
-                    <div className="flex flex-col items-center gap-3 py-6" role="status" aria-live="polite">
-                      <div className="h-9 w-9 rounded-full border-4 border-orange-100 border-t-orange-500 animate-spin" />
-                      <p className="text-sm font-semibold text-slate-600">Loading remedies…</p>
+                    <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5 w-full text-left" role="status" aria-label="Loading remedies">
+                      {Array.from({ length: 8 }).map((_, idx) => (
+                        <div key={idx} className="bg-white rounded-[24px] border border-slate-200/80 p-2 animate-pulse">
+                          <div className="w-full aspect-[4/3] rounded-[18px] bg-slate-100" />
+                          <div className="p-2.5 space-y-2.5">
+                            <div className="flex justify-between">
+                              <div className="h-3 w-16 rounded-full bg-slate-100" />
+                              <div className="h-4 w-10 rounded-full bg-slate-100" />
+                            </div>
+                            <div className="h-4 w-4/5 rounded bg-slate-200/80" />
+                            <div className="h-5 w-1/2 rounded bg-slate-200/80" />
+                            <div className="h-9 w-full rounded-full bg-slate-200/70" />
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   ) : <>
                   <div className="text-3xl">🔍</div>

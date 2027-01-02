@@ -6,7 +6,7 @@ import { getStoredCategories } from './categoryService';
 const PRODUCTS_STORAGE_KEY = 'admin_products_store';
 const LEGACY_PRODUCTS_STORAGE_KEY = 'drBharathiProductsCatalog';
 const ADMIN_PRODUCTS_CACHE_TTL_MS = 60_000;
-const PUBLIC_CATALOG_CACHE_TTL_MS = 15_000;
+const PUBLIC_CATALOG_CACHE_TTL_MS = 60_000;
 let cachedAdminProducts = null;
 let cachedAdminProductsAt = 0;
 let adminProductsRequest = null;
@@ -276,6 +276,28 @@ export const productService = {
     };
   },
 
+  getCachedProducts: () => {
+    if (Array.isArray(cachedPublicCatalog) && cachedPublicCatalog.length > 0) {
+      return cachedPublicCatalog;
+    }
+    try {
+      const legacyRaw = localStorage.getItem(LEGACY_PRODUCTS_STORAGE_KEY);
+      if (legacyRaw) {
+        const parsed = JSON.parse(legacyRaw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed
+            .filter(p => p && !isLegacyTestProduct(p) && p.status !== 'Draft' && p.status !== 'Inactive' && p.isActive !== false)
+            .map(normalizePublicProduct);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return getStoredProducts()
+      .filter(p => p && p.status !== 'Draft' && p.status !== 'Inactive' && p.isActive !== false)
+      .map(normalizePublicProduct);
+  },
+
   getAllProducts: async ({ force = false } = {}) => {
     if (!force && cachedPublicCatalog && Date.now() - cachedPublicCatalogAt < PUBLIC_CATALOG_CACHE_TTL_MS) {
       return cachedPublicCatalog;
@@ -287,14 +309,14 @@ export const productService = {
 
     const requestPromise = (async () => {
       try {
-        const firstRes = await api.get('/products?page=1&limit=50');
+        const firstRes = await api.get('/products?page=1&limit=50', { timeoutMs: 12000 });
         if (firstRes?.success && Array.isArray(firstRes.data)) {
           const allItems = [...firstRes.data];
           const totalPages = Number(firstRes?.pagination?.totalPages) || 1;
           if (totalPages > 1) {
             const remaining = await Promise.all(
               Array.from({ length: totalPages - 1 }, (_, idx) =>
-                api.get(`/products?page=${idx + 2}&limit=50`)
+                api.get(`/products?page=${idx + 2}&limit=50`, { timeoutMs: 12000 })
               )
             );
             remaining.forEach(pageRes => {
