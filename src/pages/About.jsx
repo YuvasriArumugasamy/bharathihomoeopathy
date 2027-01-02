@@ -183,11 +183,11 @@ export const About = () => {
             <div className="flex flex-wrap items-center gap-2 sm:gap-3 pt-1 sm:pt-2">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 bg-black/50 backdrop-blur-md rounded-xl border border-white/20 text-[11px] sm:text-xs font-bold text-white shadow-md hover:border-emerald-400/50 transition-colors">
                 <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400 shrink-0" />
-                <span>10+ Years Experience</span>
+                <span>100,000+ Happy Clients</span>
               </div>
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 bg-black/50 backdrop-blur-md rounded-xl border border-white/20 text-[11px] sm:text-xs font-bold text-white shadow-md hover:border-amber-400/50 transition-colors">
                 <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 shrink-0" />
-                <span>5000+ Happy Patients</span>
+                <span>75,000+ Successful Cases</span>
               </div>
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3.5 sm:py-2 bg-black/50 backdrop-blur-md rounded-xl border border-white/20 text-[11px] sm:text-xs font-bold text-white shadow-md hover:border-sky-400/50 transition-colors">
                 <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-400 shrink-0" />
@@ -371,19 +371,19 @@ export const About = () => {
         <div className="bg-[#236888] text-white rounded-3xl p-8 sm:p-10 grid grid-cols-2 lg:grid-cols-4 gap-8 text-center shadow-xl">
           
           <div className="flex flex-col items-center space-y-2">
-            <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-white mb-1">
-              <SmilePlus className="w-6 h-6 text-sky-400" />
+            <div className="w-12 h-12 rounded-full bg-[#d9f99d] flex items-center justify-center text-[#14532d] mb-1 shadow-sm">
+              <Users className="w-6 h-6" />
             </div>
-            <span className="text-2xl sm:text-4xl font-extrabold text-white">5000+</span>
-            <p className="text-xs text-slate-300 font-semibold">Happy Patients</p>
+            <span className="text-2xl sm:text-4xl font-extrabold text-white">100,000+</span>
+            <p className="text-xs text-slate-200 font-semibold">Happy Clients</p>
           </div>
 
           <div className="flex flex-col items-center space-y-2">
-            <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-white mb-1">
-              <Leaf className="w-6 h-6 text-emerald-400" />
+            <div className="w-12 h-12 rounded-full bg-[#d9f99d] flex items-center justify-center text-[#14532d] mb-1 shadow-sm">
+              <Award className="w-6 h-6" />
             </div>
-            <span className="text-2xl sm:text-4xl font-extrabold text-white">10+</span>
-            <p className="text-xs text-slate-300 font-semibold">Years of Experience</p>
+            <span className="text-2xl sm:text-4xl font-extrabold text-white">75,000+</span>
+            <p className="text-xs text-slate-200 font-semibold">Successful Cases</p>
           </div>
 
           <div className="flex flex-col items-center space-y-2">
@@ -391,7 +391,7 @@ export const About = () => {
               <Pill className="w-6 h-6 text-amber-400" />
             </div>
             <span className="text-2xl sm:text-4xl font-extrabold text-white">200+</span>
-            <p className="text-xs text-slate-300 font-semibold">Homeopathic Medicines</p>
+            <p className="text-xs text-slate-200 font-semibold">Homeopathic Medicines</p>
           </div>
 
           <div className="flex flex-col items-center space-y-2">
@@ -399,7 +399,7 @@ export const About = () => {
               <Trophy className="w-6 h-6 text-yellow-400" />
             </div>
             <span className="text-2xl sm:text-4xl font-extrabold text-white">100%</span>
-            <p className="text-xs text-slate-300 font-semibold">Natural & Safe Treatment</p>
+            <p className="text-xs text-slate-200 font-semibold">Natural & Safe Treatment</p>
           </div>
 
         </div>
