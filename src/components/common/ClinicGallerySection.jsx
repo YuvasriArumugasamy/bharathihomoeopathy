@@ -8,50 +8,43 @@ const GALLERY_ITEMS = [
     id: 'clinic-night',
     src: assets.clinicNight,
     title: 'Bharathi Homoeopathy Clinic',
-    subtitle: 'Melapalayam & Palayamkottai, Tirunelveli',
-    spanClass: 'md:col-span-2 lg:col-span-2 aspect-[16/10]'
+    subtitle: 'Melapalayam & Palayamkottai, Tirunelveli'
   },
   {
     id: 'doctor-desk',
     src: assets.doctorClinicDesk,
     title: 'Dr. K. Lakshmi Bharathi, BHMS',
-    subtitle: 'Lead Consultant Homoeopath',
-    spanClass: 'aspect-[4/5] md:aspect-auto'
+    subtitle: 'Lead Consultant Homoeopath'
   },
   {
     id: 'clinic-poster',
     src: assets.clinicPoster,
     title: 'Treatments & Clinic Timings',
-    subtitle: 'Chronic, Women, Child & Skin Care',
-    spanClass: 'aspect-[4/5] md:aspect-auto'
-  },
-  {
-    id: 'doctor-consultation',
-    src: assets.doctorConsultation,
-    title: 'Personalized Case Taking',
-    subtitle: 'Dedicated Individual Attention',
-    spanClass: 'aspect-[4/5] md:aspect-[4/4]'
+    subtitle: 'Chronic, Women, Child & Skin Care'
   },
   {
     id: 'clinic-reception',
     src: assets.clinicReception,
     title: 'Patient Consultation & Reception',
-    subtitle: 'Warm & Welcoming Clinic Desk',
-    spanClass: 'md:col-span-2 lg:col-span-2 aspect-[16/10]'
+    subtitle: 'Warm & Welcoming Clinic Desk'
+  },
+  {
+    id: 'doctor-consultation',
+    src: assets.doctorConsultation,
+    title: 'Personalized Case Taking',
+    subtitle: 'Dedicated Individual Attention'
   },
   {
     id: 'medicine-cabinet',
     src: assets.clinicCabinet,
     title: 'Authentic Homeopathic Dispensary',
-    subtitle: '200+ Classical Remedies in Stock',
-    spanClass: 'aspect-[4/5] md:aspect-[4/4]'
+    subtitle: '200+ Classical Remedies in Stock'
   },
   {
     id: 'nurse-baby',
     src: assets.clinicNurseBaby,
     title: 'Gentle Pediatric & Family Care',
-    subtitle: 'Safe Remedies for Infants & Mothers',
-    spanClass: 'aspect-[4/5] md:aspect-[4/4]'
+    subtitle: 'Safe Remedies for Infants & Mothers'
   }
 ];
 
@@ -85,40 +78,36 @@ export const ClinicGallerySection = () => {
         <SectionHeader title="Inside Our Clinic & Care" />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+      {/* Responsive Masonry Layout: every image shows 100% uncropped at its natural aspect ratio */}
+      <div className="columns-1 sm:columns-2 lg:columns-3 gap-5 space-y-5">
         {GALLERY_ITEMS.map((item, idx) => (
           <button
             key={item.id}
             type="button"
             onClick={() => setSelectedIndex(idx)}
-            className={`group relative rounded-3xl overflow-hidden bg-slate-100 border border-slate-200/90 shadow-[0_8px_28px_rgba(15,23,42,0.08)] hover:shadow-[0_18px_40px_rgba(15,23,42,0.16)] transition-all duration-300 cursor-pointer text-left min-h-[240px] sm:min-h-[270px] ${item.spanClass}`}
+            className="break-inside-avoid w-full group relative rounded-3xl overflow-hidden bg-white border border-slate-200/90 shadow-[0_8px_28px_rgba(15,23,42,0.07)] hover:shadow-[0_18px_40px_rgba(15,23,42,0.15)] transition-all duration-300 cursor-pointer text-left block"
           >
-            <img
-              src={item.src}
-              alt={item.title}
-              loading="lazy"
-              decoding="async"
-              className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${
-                item.id === 'doctor-desk' || item.id === 'doctor-consultation' || item.id === 'nurse-baby'
-                  ? 'object-top'
-                  : 'object-center'
-              }`}
-            />
+            <div className="relative w-full bg-slate-50 overflow-hidden">
+              <img
+                src={item.src}
+                alt={item.title}
+                loading="lazy"
+                decoding="async"
+                className="w-full h-auto block transition-transform duration-500 group-hover:scale-[1.03]"
+              />
 
-            {/* Subtle gradient overlay */}
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/15 to-transparent opacity-85 group-hover:opacity-95 transition-opacity duration-300" />
+              {/* Zoom badge */}
+              <span className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/95 text-slate-800 shadow-md flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                <ZoomIn className="w-4 h-4" />
+              </span>
+            </div>
 
-            {/* Zoom badge */}
-            <span className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 text-slate-800 shadow-md flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-              <ZoomIn className="w-4 h-4" />
-            </span>
-
-            {/* Caption */}
-            <div className="absolute bottom-0 left-0 right-0 p-4 text-white">
-              <h3 className="text-sm sm:text-base font-extrabold leading-tight drop-shadow-sm">
+            {/* Clean caption below image (never overlaps poster text or faces) */}
+            <div className="px-4 py-3.5 bg-white border-t border-slate-100">
+              <h3 className="text-sm sm:text-[15px] font-extrabold text-slate-900 leading-snug group-hover:text-[#0e4a43] transition-colors">
                 {item.title}
               </h3>
-              <p className="text-[11px] text-white/85 font-medium mt-0.5 line-clamp-1">
+              <p className="text-[11.5px] text-slate-500 font-medium mt-0.5">
                 {item.subtitle}
               </p>
             </div>
