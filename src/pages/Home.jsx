@@ -516,88 +516,164 @@ export const Home = () => {
         </div>
       </section>
 
-      {/* 6. About Dr. Bharathi & Quick Consultation Box (With Real Photo assets.bharathi) */}
+      {/* 6. About Dr. Bharathi & Quick Consultation Box (Signature Editorial Card) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-white rounded-3xl border border-slate-100 p-6 sm:p-10 shadow-sm">
+        <ScrollReveal direction="up" duration={750}>
+          <div className="relative bg-white/95 backdrop-blur-xl rounded-[2rem] border border-slate-200/90 p-6 sm:p-8 lg:p-10 shadow-[0_20px_50px_-20px_rgba(11,52,77,0.18)] overflow-hidden">
+            {/* Top Brand Accent Bar */}
+            <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-[#0b344d] via-brandOrange-500 to-amber-400" />
 
-          {/* Doctor Real Photo */}
-          <div className="lg:col-span-4 rounded-2xl overflow-hidden aspect-[4/5] bg-slate-100 shadow-md border-2 border-white">
-            <img
-              src={assets.bharathi}
-              alt="Dr. Bharathi - Qualified Homeopathic Doctor"
-              loading="lazy"
-              decoding="async"
-              className="w-full h-full object-cover"
-            />
-          </div>
+            {/* Soft Ambient Glows */}
+            <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-amber-100/45 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-sky-100/45 blur-3xl" />
 
-          {/* Middle Bio */}
-          <div className="lg:col-span-5 space-y-4">
-            <div>
-              <span className="text-xs font-bold text-[#e05a1e] uppercase tracking-widest flex items-center gap-1.5">
-                <span>About Dr. Bharathi</span>
-                <span>🌿</span>
-              </span>
-              <h3 className="text-2xl font-extrabold text-[#0b1727] tracking-tight mt-1">
-                Personalized Care for a Healthier Tomorrow
-              </h3>
+            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8 items-center">
+              {/* Left: Layered Doctor Portrait */}
+              <div className="lg:col-span-4 relative mx-auto w-full max-w-xs lg:max-w-none">
+                <div className="absolute -inset-2 rounded-[1.75rem] bg-gradient-to-br from-[#0b344d]/15 via-amber-400/20 to-brandOrange-500/20 -rotate-2 pointer-events-none" />
+                <div className="relative rounded-3xl overflow-hidden aspect-[4/5] bg-slate-100 shadow-xl border-4 border-white">
+                  <img
+                    src={assets.bharathi}
+                    alt="Dr. K. Lakshmi Bharathi - Qualified Homeopathic Doctor"
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover object-top"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0b1727]/85 via-[#0b1727]/35 to-transparent pointer-events-none" />
+
+                  {/* Top-Right Experience Pill */}
+                  <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md shadow-md border border-amber-200/80 flex items-center gap-1">
+                    <Award className="w-3.5 h-3.5 text-brandOrange-500" />
+                    <span className="text-[10.5px] font-black text-[#0b1727]">10+ Yrs Exp</span>
+                  </div>
+
+                  {/* Bottom Name Overlay */}
+                  <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between gap-2 text-white">
+                    <div>
+                      <p className="text-xs font-black tracking-wide">Dr. K. Lakshmi Bharathi</p>
+                      <p className="text-[10px] font-semibold text-amber-300">B.H.M.S. • Consultant Homoeopath</p>
+                    </div>
+                    <span className="w-7 h-7 rounded-full bg-emerald-500/90 text-white flex items-center justify-center shadow-md shrink-0">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Middle: Editorial Bio & 2x2 Highlights */}
+              <div className="lg:col-span-5 space-y-4">
+                <div className="space-y-1.5">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-50 border border-orange-200/80 text-[10px] font-black text-brandOrange-600 uppercase tracking-widest">
+                    <Leaf className="w-3.5 h-3.5 text-emerald-600" />
+                    About Dr. Bharathi
+                  </span>
+                  <h3 className="text-2xl sm:text-[26px] font-extrabold text-[#0b1727] tracking-tight leading-snug">
+                    Personalized Care for a Healthier Tomorrow
+                  </h3>
+                </div>
+
+                <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+                  Dr. Bharathi is a dedicated homeopathic practitioner with over 10 years of experience in treating acute and chronic conditions naturally—delivering safe, root-cause healing for every family.
+                </p>
+
+                {/* 2x2 Credential Pills */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-slate-50/90 border border-slate-200/70">
+                    <div className="w-8 h-8 rounded-xl bg-sky-100 text-[#0b344d] flex items-center justify-center shrink-0">
+                      <Award className="w-4 h-4" />
+                    </div>
+                    <span className="text-[11.5px] font-bold text-slate-800 leading-tight">
+                      B.H.M.S. Qualified Doctor
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-slate-50/90 border border-slate-200/70">
+                    <div className="w-8 h-8 rounded-xl bg-orange-100 text-brandOrange-600 flex items-center justify-center shrink-0">
+                      <UserCheck className="w-4 h-4" />
+                    </div>
+                    <span className="text-[11.5px] font-bold text-slate-800 leading-tight">
+                      All Age Groups Care
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-slate-50/90 border border-slate-200/70">
+                    <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                      <Leaf className="w-4 h-4" />
+                    </div>
+                    <span className="text-[11.5px] font-bold text-slate-800 leading-tight">
+                      Personalized Holistic Care
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-slate-50/90 border border-slate-200/70">
+                    <div className="w-8 h-8 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                      <Heart className="w-4 h-4" />
+                    </div>
+                    <span className="text-[11.5px] font-bold text-slate-800 leading-tight">
+                      Patient-Centric Approach
+                    </span>
+                  </div>
+                </div>
+
+                <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
+                  <Link
+                    to="/about"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-black text-[#0b344d] bg-sky-50 hover:bg-[#0b344d] hover:text-white border border-sky-200 transition-all"
+                  >
+                    <span>Know More About Us</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+
+                  <img
+                    src={assets.doctorSignature}
+                    alt="Dr. K. Lakshmi Bharathi Signature"
+                    className="h-8 object-contain opacity-90"
+                  />
+                </div>
+              </div>
+
+              {/* Right: Premium Gradient Consultation Card */}
+              <div className="lg:col-span-3 relative bg-gradient-to-br from-[#0b344d] via-[#13496b] to-[#0c2d42] text-white p-6 rounded-3xl shadow-xl border border-white/10 overflow-hidden flex flex-col justify-between gap-4 text-center">
+                <div className="pointer-events-none absolute -top-12 -right-12 w-32 h-32 rounded-full bg-amber-400/15 blur-2xl" />
+
+                <div className="relative z-10 space-y-2.5">
+                  <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-brandOrange-500 to-amber-500 text-white flex items-center justify-center mx-auto shadow-lg shadow-orange-500/30">
+                    <Calendar className="w-5 h-5" />
+                  </div>
+                  <h4 className="text-base font-extrabold leading-snug">
+                    Take the First Step Towards Better Health
+                  </h4>
+                  <p className="text-[11.5px] text-sky-100/80 leading-relaxed">
+                    Book your consultation today for gentle, lasting natural recovery.
+                  </p>
+                </div>
+
+                <div className="relative z-10 space-y-2 text-left text-xs text-sky-50 bg-white/10 backdrop-blur-sm rounded-2xl p-3.5 border border-white/10">
+                  <p className="flex items-center gap-2 font-semibold">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <span>Easy Online Booking</span>
+                  </p>
+                  <p className="flex items-center gap-2 font-semibold">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <span>Flexible Clinic Timings</span>
+                  </p>
+                  <p className="flex items-center gap-2 font-semibold">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <span>Trusted by Thousands</span>
+                  </p>
+                </div>
+
+                <Link
+                  to="/appointment"
+                  className="relative z-10 btn-gradient-orange w-full py-3 rounded-2xl text-xs font-black shadow-lg shadow-orange-500/30 inline-flex items-center justify-center gap-2"
+                >
+                  <Calendar className="w-4 h-4" />
+                  <span>Book Appointment</span>
+                </Link>
+              </div>
             </div>
-
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Dr. Bharathi is a dedicated homeopathic practitioner with years of experience in treating acute and chronic diseases naturally. Her mission is to provide safe, effective and personalized homeopathic care for a healthier tomorrow.
-            </p>
-
-            <ul className="space-y-2 text-xs font-semibold text-slate-700">
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#e05a1e] shrink-0" />
-                <span>BHMS - Qualified Homeopathic Doctor</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#e05a1e] shrink-0" />
-                <span>Expertise in treating all age groups</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#e05a1e] shrink-0" />
-                <span>Personalized & holistic treatment</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#e05a1e] shrink-0" />
-                <span>Compassionate & patient-centric care</span>
-              </li>
-            </ul>
-
-            <div className="pt-2">
-              <Link
-                to="/about"
-                className="btn btn-teal"
-              >
-                Know More About Us
-              </Link>
-            </div>
           </div>
-
-          {/* Right Teal Blue Card */}
-          <div className="lg:col-span-3 bg-[#236888] text-white p-6 rounded-2xl shadow-xl space-y-4 text-center">
-            <h4 className="text-base font-extrabold leading-snug">
-              Take the First Step Towards Better Health
-            </h4>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Book your appointment today and let us help you lead a healthy life.
-            </p>
-            <div className="space-y-2 text-left text-xs text-slate-300 pt-2">
-              <p className="flex items-center gap-2">✓ Easy Online Booking</p>
-              <p className="flex items-center gap-2">✓ Flexible Timings</p>
-              <p className="flex items-center gap-2">✓ Trusted by Thousands</p>
-            </div>
-            <Link
-              to="/appointment"
-              className="btn btn-orange w-full text-center"
-            >
-              Book Appointment
-            </Link>
-          </div>
-
-        </div>
+        </ScrollReveal>
       </section>
 
       {/* 7. Inside Our Clinic & Care Gallery */}
