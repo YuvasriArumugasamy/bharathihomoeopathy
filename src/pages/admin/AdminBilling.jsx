@@ -18,7 +18,8 @@ import {
   Download,
   RefreshCw,
   Boxes,
-  Clock
+  Clock,
+  Calendar
 } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { productService } from '../../services/productService';
@@ -53,11 +54,14 @@ export const AdminBilling = () => {
   const [patientName, setPatientName] = useState('');
   const [patientPhone, setPatientPhone] = useState('');
   const [patientAge, setPatientAge] = useState('');
+  const [patientGender, setPatientGender] = useState('');
+  const [followUpDate, setFollowUpDate] = useState('');
   const [cartItems, setCartItems] = useState([]);
   const [discountType, setDiscountType] = useState('flat'); // 'flat' | 'percent'
   const [discountValue, setDiscountValue] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('Cash');
   const [paymentStatus, setPaymentStatus] = useState('Paid');
+  const [amountPaid, setAmountPaid] = useState('');
   const [notes, setNotes] = useState('');
 
   // History Filters & Print Modal
@@ -260,6 +264,10 @@ export const AdminBilling = () => {
     setCartItems((prev) => prev.map((item) => (item.key === key ? { ...item, unitPrice: parsed } : item)));
   };
 
+  const handleUpdateDosage = (key, dosage) => {
+    setCartItems((prev) => prev.map((item) => (item.key === key ? { ...item, dosage } : item)));
+  };
+
   const handleRemoveCartItem = (key) => {
     setCartItems((prev) => prev.filter((item) => item.key !== key));
   };
@@ -288,17 +296,25 @@ export const AdminBilling = () => {
   }, [subtotal, discountType, discountValue]);
 
   const netTotal = Math.max(0, Math.round((subtotal - discountAmount) * 100) / 100);
+  const hasPartialPaid = amountPaid !== '';
+  const parsedAmountPaid = hasPartialPaid
+    ? Math.max(0, Math.min(netTotal, Math.round((Number(amountPaid) || 0) * 100) / 100))
+    : (paymentStatus === 'Pending' ? 0 : netTotal);
+  const balanceDue = Math.max(0, Math.round((netTotal - parsedAmountPaid) * 100) / 100);
 
   const handleResetBill = () => {
     setSelectedCustomerId('');
     setPatientName('');
     setPatientPhone('');
     setPatientAge('');
+    setPatientGender('');
+    setFollowUpDate('');
     setCartItems([]);
     setDiscountType('flat');
     setDiscountValue('');
     setPaymentMethod('Cash');
     setPaymentStatus('Paid');
+    setAmountPaid('');
     setNotes('');
   };
 
@@ -315,6 +331,8 @@ export const AdminBilling = () => {
         patientName: patientName.trim() || 'Walk-in Patient',
         patientPhone: patientPhone.trim(),
         patientAge: patientAge.trim(),
+        patientGender,
+        followUpDate,
         customer: selectedCustomerId || null,
         items: cartItems.map((item) => ({
           itemType: item.itemType,
@@ -322,13 +340,15 @@ export const AdminBilling = () => {
           name: item.name,
           sku: item.sku,
           size: item.size,
+          dosage: (item.dosage || '').trim(),
           quantity: item.quantity,
           unitPrice: item.unitPrice
         })),
         discountType,
         discountValue: Number(discountValue) || 0,
         paymentMethod,
-        paymentStatus,
+        paymentStatus: balanceDue > 0 ? 'Pending' : paymentStatus,
+        amountPaid: hasPartialPaid ? parsedAmountPaid : null,
         notes: notes.trim()
       };
 
@@ -729,8 +749,8 @@ export const AdminBilling = () => {
                 </select>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                <div className="sm:col-span-6 relative">
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <div className="sm:col-span-5 relative">
                   <User className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
@@ -740,14 +760,14 @@ export const AdminBilling = () => {
                     className="w-full pl-8 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:border-brandOrange-500"
                   />
                 </div>
-                <div className="sm:col-span-4 relative">
+                <div className="sm:col-span-3 relative">
                   <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="tel"
                     value={patientPhone}
                     onChange={(e) => setPatientPhone(e.target.value)}
                     placeholder="Phone"
-                    className="w-full pl-8 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:border-brandOrange-500"
+                    className="w-full pl-8 pr-2.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:border-brandOrange-500"
                   />
                 </div>
                 <input
@@ -755,8 +775,19 @@ export const AdminBilling = () => {
                   value={patientAge}
                   onChange={(e) => setPatientAge(e.target.value)}
                   placeholder="Age"
-                  className="sm:col-span-2 px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:border-brandOrange-500"
+                  className="sm:col-span-2 px-2.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:border-brandOrange-500"
                 />
+                <select
+                  value={patientGender}
+                  onChange={(e) => setPatientGender(e.target.value)}
+                  aria-label="Patient Gender"
+                  className="sm:col-span-2 px-2 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-brandOrange-500 cursor-pointer"
+                >
+                  <option value="">Gender</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
               </div>
             </div>
 
@@ -851,6 +882,14 @@ export const AdminBilling = () => {
                         </span>
                       </div>
                     </div>
+
+                    <input
+                      type="text"
+                      value={item.dosage || ''}
+                      onChange={(e) => handleUpdateDosage(item.key, e.target.value)}
+                      placeholder="Dosage (e.g. 5 drops 3 times daily)"
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-200/90 rounded-lg text-[11px] font-medium text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-brandOrange-500"
+                    />
                   </div>
                 ))
               )}
@@ -931,11 +970,43 @@ export const AdminBilling = () => {
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
+                    Next Follow-up Date
+                  </label>
+                  <div className="relative">
+                    <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="date"
+                      value={followUpDate}
+                      onChange={(e) => setFollowUpDate(e.target.value)}
+                      className="w-full pl-8 pr-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-brandOrange-500"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
+                    Amount Received (₹)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={amountPaid}
+                    onChange={(e) => setAmountPaid(e.target.value)}
+                    placeholder={paymentStatus === 'Pending' ? '0.00 (Optional partial)' : `${netTotal.toFixed(2)} (Full)`}
+                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:border-brandOrange-500"
+                  />
+                </div>
+              </div>
+
               <input
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Optional dosage / bill remarks..."
+                placeholder="Optional general bill remarks / advice..."
                 className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-brandOrange-500"
               />
             </div>
@@ -956,6 +1027,20 @@ export const AdminBilling = () => {
                 <span className="text-sm font-black text-slate-900">Net Payable</span>
                 <span className="text-2xl font-black text-brandOrange-600">{formatRupees(netTotal)}</span>
               </div>
+              {(hasPartialPaid || balanceDue > 0) && (
+                <div className="pt-1.5 border-t border-dashed border-slate-200 space-y-1 text-xs">
+                  <div className="flex justify-between text-slate-600 font-semibold">
+                    <span>Amount Received</span>
+                    <span className="text-emerald-700 font-bold">{formatRupees(parsedAmountPaid)}</span>
+                  </div>
+                  {balanceDue > 0 && (
+                    <div className="flex justify-between text-amber-700 font-black">
+                      <span>Balance Due</span>
+                      <span>{formatRupees(balanceDue)}</span>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             <button

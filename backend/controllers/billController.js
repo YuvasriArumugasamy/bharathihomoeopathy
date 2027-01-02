@@ -40,12 +40,15 @@ export const createBill = async (req, res, next) => {
       patientName = 'Walk-in Patient',
       patientPhone = '',
       patientAge = '',
+      patientGender = '',
+      followUpDate = '',
       customer = null,
       items: rawItems,
       discountType = 'flat',
       discountValue = 0,
       paymentMethod = 'Cash',
       paymentStatus = 'Paid',
+      amountPaid = null,
       notes = ''
     } = req.body;
 
@@ -128,6 +131,7 @@ export const createBill = async (req, res, next) => {
         name,
         sku,
         size,
+        dosage: String(rawItem.dosage || '').trim(),
         quantity,
         unitPrice,
         lineTotal
@@ -145,12 +149,24 @@ export const createBill = async (req, res, next) => {
 
     const billNumber = await generateBillNumber();
     const safeCustomer = customer && OBJECT_ID_REGEX.test(String(customer)) ? customer : null;
+    const safeGender = ['Male', 'Female', 'Other'].includes(patientGender) ? patientGender : '';
+
+    const hasExplicitPaid = amountPaid !== undefined && amountPaid !== null && amountPaid !== '';
+    const resolvedAmountPaid = hasExplicitPaid
+      ? Math.max(0, Math.min(totalAmount, Math.round((Number(amountPaid) || 0) * 100) / 100))
+      : (paymentStatus === 'Pending' ? 0 : totalAmount);
+    const resolvedBalanceDue = Math.max(0, Math.round((totalAmount - resolvedAmountPaid) * 100) / 100);
+    const resolvedPaymentStatus = resolvedBalanceDue > 0
+      ? 'Pending'
+      : (paymentStatus === 'Pending' && !hasExplicitPaid ? 'Pending' : 'Paid');
 
     const bill = await Bill.create({
       billNumber,
       patientName: cleanPatientName,
       patientPhone: String(patientPhone || '').trim(),
       patientAge: String(patientAge || '').trim(),
+      patientGender: safeGender,
+      followUpDate: String(followUpDate || '').trim(),
       customer: safeCustomer,
       items: normalizedItems,
       subtotal,
@@ -159,7 +175,9 @@ export const createBill = async (req, res, next) => {
       discountAmount,
       totalAmount,
       paymentMethod: ['Cash', 'UPI', 'Card', 'Split'].includes(paymentMethod) ? paymentMethod : 'Cash',
-      paymentStatus: paymentStatus === 'Pending' ? 'Pending' : 'Paid',
+      paymentStatus: resolvedPaymentStatus,
+      amountPaid: resolvedAmountPaid,
+      balanceDue: resolvedBalanceDue,
       status: 'Completed',
       notes: String(notes || '').trim(),
       createdBy: req.user?._id || null
@@ -265,6 +283,8 @@ export const markBillPaid = async (req, res, next) => {
     }
 
     bill.paymentStatus = 'Paid';
+    bill.amountPaid = bill.totalAmount;
+    bill.balanceDue = 0;
     if (req.body?.paymentMethod && ['Cash', 'UPI', 'Card', 'Split'].includes(req.body.paymentMethod)) {
       bill.paymentMethod = req.body.paymentMethod;
     }

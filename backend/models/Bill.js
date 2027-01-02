@@ -26,6 +26,11 @@ const billItemSchema = new mongoose.Schema({
     default: '',
     trim: true
   },
+  dosage: {
+    type: String,
+    default: '',
+    trim: true
+  },
   quantity: {
     type: Number,
     required: true,
@@ -62,6 +67,16 @@ const billSchema = new mongoose.Schema({
     trim: true
   },
   patientAge: {
+    type: String,
+    default: '',
+    trim: true
+  },
+  patientGender: {
+    type: String,
+    enum: ['', 'Male', 'Female', 'Other'],
+    default: ''
+  },
+  followUpDate: {
     type: String,
     default: '',
     trim: true
@@ -112,6 +127,16 @@ const billSchema = new mongoose.Schema({
     type: String,
     enum: ['Paid', 'Pending'],
     default: 'Paid'
+  },
+  amountPaid: {
+    type: Number,
+    default: null,
+    min: 0
+  },
+  balanceDue: {
+    type: Number,
+    default: 0,
+    min: 0
   },
   status: {
     type: String,

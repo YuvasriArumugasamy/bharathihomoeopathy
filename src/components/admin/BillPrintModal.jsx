@@ -15,6 +15,13 @@ const formatCurrency = (amount) => `₹${Number(amount || 0).toLocaleString('en-
   maximumFractionDigits: 2
 })}`;
 
+const formatFollowUp = (dateStr) => {
+  if (!dateStr) return '';
+  const parsed = new Date(dateStr);
+  if (Number.isNaN(parsed.getTime())) return String(dateStr);
+  return parsed.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+};
+
 const buildThermalReceiptHtml = (bill, widthMm) => {
   const createdAt = bill.createdAt ? new Date(bill.createdAt) : new Date();
   const dateStr = createdAt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -27,9 +34,10 @@ const buildThermalReceiptHtml = (bill, widthMm) => {
     const rate = Number(item.unitPrice ?? item.price ?? 0);
     const lineTotal = Number(item.lineTotal ?? qty * rate);
     const meta = [item.size, item.sku].filter(Boolean).join(' • ');
+    const dosageHtml = item.dosage ? `<div class="item-meta">Dosage: ${escapeHtml(item.dosage)}</div>` : '';
     return `
       <tr>
-        <td colspan="3" class="item-name">${escapeHtml(item.name)}${meta ? `<div class="item-meta">${escapeHtml(meta)}</div>` : ''}</td>
+        <td colspan="3" class="item-name">${escapeHtml(item.name)}${meta ? `<div class="item-meta">${escapeHtml(meta)}</div>` : ''}${dosageHtml}</td>
       </tr>
       <tr class="item-nums">
         <td>${qty} x ${rate.toFixed(2)}</td>
@@ -141,7 +149,9 @@ const buildThermalReceiptHtml = (bill, widthMm) => {
   <div class="meta-row"><span class="bold">Bill No:</span><span class="bold">${escapeHtml(bill.billNumber)}</span></div>
   <div class="meta-row"><span>Date:</span><span>${escapeHtml(dateStr)} ${escapeHtml(timeStr)}</span></div>
   <div class="meta-row"><span>Patient:</span><span class="bold">${escapeHtml(bill.patientName || 'Walk-in Patient')}</span></div>
+  ${(bill.patientAge || bill.patientGender) ? `<div class="meta-row"><span>Age/Gender:</span><span>${escapeHtml([bill.patientAge, bill.patientGender].filter(Boolean).join(' / '))}</span></div>` : ''}
   ${bill.patientPhone ? `<div class="meta-row"><span>Phone:</span><span>${escapeHtml(bill.patientPhone)}</span></div>` : ''}
+  ${bill.followUpDate ? `<div class="meta-row"><span>Follow-up:</span><span class="bold">${escapeHtml(formatFollowUp(bill.followUpDate))}</span></div>` : ''}
   ${bill.status === 'Cancelled' ? `<div class="center bold" style="margin-top:4px;">*** CANCELLED BILL ***</div>` : ''}
 
   <div class="dash"></div>
@@ -166,6 +176,7 @@ const buildThermalReceiptHtml = (bill, widthMm) => {
   <div class="total-row grand-total"><span>NET TOTAL:</span><span>Rs. ${Number(bill.totalAmount || 0).toFixed(2)}</span></div>
 
   <div class="meta-row"><span>Payment:</span><span class="bold">${escapeHtml(bill.paymentMethod || 'Cash')} (${escapeHtml(bill.paymentStatus || 'Paid')})</span></div>
+  ${Number(bill.balanceDue || 0) > 0 ? `<div class="meta-row"><span>Paid:</span><span>Rs. ${Number(bill.amountPaid || 0).toFixed(2)}</span></div><div class="meta-row"><span class="bold">Balance Due:</span><span class="bold">Rs. ${Number(bill.balanceDue || 0).toFixed(2)}</span></div>` : ''}
   ${bill.notes ? `<div class="sub" style="margin-top:4px;">Note: ${escapeHtml(bill.notes)}</div>` : ''}
 
   <div class="dash"></div>
@@ -244,7 +255,7 @@ export const BillPrintModal = ({ bill, isOpen, onClose }) => {
     const cleanPhone = String(bill.patientPhone || '').replace(/\D/g, '');
     const phoneWithCode = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
     const itemLines = items.map((item, idx) =>
-      `${idx + 1}. ${item.name} x ${item.quantity} = ₹${Number(item.lineTotal ?? item.quantity * item.unitPrice).toFixed(2)}`
+      `${idx + 1}. ${item.name} x ${item.quantity} = ₹${Number(item.lineTotal ?? item.quantity * item.unitPrice).toFixed(2)}${item.dosage ? ` (${item.dosage})` : ''}`
     ).join('\n');
 
     const msg = [
@@ -258,6 +269,8 @@ export const BillPrintModal = ({ bill, isOpen, onClose }) => {
       Number(bill.discountAmount || 0) > 0 ? `Discount: -₹${Number(bill.discountAmount).toFixed(2)}` : null,
       `*Total Payable: ₹${Number(bill.totalAmount || 0).toFixed(2)}*`,
       `Payment: ${bill.paymentMethod} (${bill.paymentStatus})`,
+      Number(bill.balanceDue || 0) > 0 ? `Paid: ₹${Number(bill.amountPaid || 0).toFixed(2)} | Balance Due: ₹${Number(bill.balanceDue).toFixed(2)}` : null,
+      bill.followUpDate ? `Next Follow-up: ${formatFollowUp(bill.followUpDate)}` : null,
       ``,
       `Municipality complex, 143, Nethaji Rd, Melapalayam, Tirunelveli`
     ].filter((line) => line !== null).join('\n');
@@ -390,13 +403,22 @@ export const BillPrintModal = ({ bill, isOpen, onClose }) => {
                   <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Billed To (Patient)</span>
                   <p className="font-bold text-slate-900 text-sm">{bill.patientName || 'Walk-in Patient'}</p>
                   {bill.patientPhone && <p className="text-slate-600">Phone: {bill.patientPhone}</p>}
-                  {bill.patientAge && <p className="text-slate-600">Age: {bill.patientAge}</p>}
+                  {(bill.patientAge || bill.patientGender) && (
+                    <p className="text-slate-600">
+                      {[bill.patientAge ? `Age: ${bill.patientAge}` : '', bill.patientGender].filter(Boolean).join(' • ')}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-1 sm:text-right">
                   <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Clinic Bill Details</span>
                   <p className="font-mono font-black text-slate-900 text-sm">{bill.billNumber}</p>
                   <p className="text-slate-600">Date: {billDate} • {billTime}</p>
+                  {bill.followUpDate && (
+                    <p className="text-slate-700 font-semibold">
+                      Next Follow-up: <span className="text-brandOrange-600 font-bold">{formatFollowUp(bill.followUpDate)}</span>
+                    </p>
+                  )}
                   <p className="text-slate-600">
                     Payment: <strong className="text-slate-800">{bill.paymentMethod}</strong>{' '}
                     <span className={`font-bold ${bill.paymentStatus === 'Paid' ? 'text-emerald-600' : 'text-amber-600'}`}>
@@ -436,6 +458,11 @@ export const BillPrintModal = ({ bill, isOpen, onClose }) => {
                             {(item.size || item.sku || item.itemType === 'service') && (
                               <p className="text-[10px] text-slate-400">
                                 {item.itemType === 'service' ? 'Clinical Consultation / Service' : [item.size, item.sku].filter(Boolean).join(' • ')}
+                              </p>
+                            )}
+                            {item.dosage && (
+                              <p className="text-[10.5px] font-semibold text-teal-700 mt-0.5">
+                                Dosage: {item.dosage}
                               </p>
                             )}
                           </td>
@@ -481,6 +508,18 @@ export const BillPrintModal = ({ bill, isOpen, onClose }) => {
                     <span>Net Total:</span>
                     <span className="text-brandOrange-600 font-sans text-lg">{formatCurrency(bill.totalAmount)}</span>
                   </div>
+                  {Number(bill.balanceDue || 0) > 0 && (
+                    <div className="pt-1.5 border-t border-dashed border-slate-200 space-y-1 text-[11px]">
+                      <div className="flex justify-between text-slate-600">
+                        <span>Amount Paid:</span>
+                        <span className="font-bold text-emerald-700">{formatCurrency(bill.amountPaid || 0)}</span>
+                      </div>
+                      <div className="flex justify-between text-amber-700 font-black">
+                        <span>Balance Due:</span>
+                        <span>{formatCurrency(bill.balanceDue)}</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -531,10 +570,22 @@ export const BillPrintModal = ({ bill, isOpen, onClose }) => {
                     <span>Patient:</span>
                     <span className="font-bold">{bill.patientName || 'Walk-in Patient'}</span>
                   </div>
+                  {(bill.patientAge || bill.patientGender) && (
+                    <div className="flex justify-between">
+                      <span>Age/Gender:</span>
+                      <span>{[bill.patientAge, bill.patientGender].filter(Boolean).join(' / ')}</span>
+                    </div>
+                  )}
                   {bill.patientPhone && (
                     <div className="flex justify-between">
                       <span>Phone:</span>
                       <span>{bill.patientPhone}</span>
+                    </div>
+                  )}
+                  {bill.followUpDate && (
+                    <div className="flex justify-between">
+                      <span>Follow-up:</span>
+                      <span className="font-bold">{formatFollowUp(bill.followUpDate)}</span>
                     </div>
                   )}
                 </div>
@@ -553,6 +604,7 @@ export const BillPrintModal = ({ bill, isOpen, onClose }) => {
                     return (
                       <div key={idx} className="space-y-0.5 text-[10.5px]">
                         <p className="font-bold leading-tight">{item.name}</p>
+                        {item.dosage && <p className="text-[9.5px] text-slate-600">Dosage: {item.dosage}</p>}
                         <div className="flex justify-between text-slate-700">
                           <span>{qty} x ₹{rate.toFixed(2)}</span>
                           <span className="font-bold text-slate-900">₹{lineTotal.toFixed(2)}</span>
@@ -583,6 +635,18 @@ export const BillPrintModal = ({ bill, isOpen, onClose }) => {
                     <span>Payment:</span>
                     <span className="font-bold">{bill.paymentMethod} ({bill.paymentStatus})</span>
                   </div>
+                  {Number(bill.balanceDue || 0) > 0 && (
+                    <>
+                      <div className="flex justify-between text-[10px]">
+                        <span>Paid:</span>
+                        <span>₹{Number(bill.amountPaid || 0).toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between text-[10px] font-bold">
+                        <span>Balance Due:</span>
+                        <span>₹{Number(bill.balanceDue || 0).toFixed(2)}</span>
+                      </div>
+                    </>
+                  )}
                 </div>
 
                 <div className="border-t border-dashed border-slate-400 my-2.5" />
