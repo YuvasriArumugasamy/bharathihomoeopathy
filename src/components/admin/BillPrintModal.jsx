@@ -169,6 +169,12 @@ const buildThermalReceiptHtml = (bill, widthMm) => {
 
   <div class="dash"></div>
 
+  <div style="text-align:center; margin: 6px 0 4px;">
+    <img src="${escapeHtml(assets.doctorSignature)}" alt="Dr. K. Lakshmi Bharathi Signature" style="max-width: ${is58 ? '28mm' : '36mm'}; max-height: ${is58 ? '11mm' : '14mm'}; object-fit: contain; display: block; margin: 0 auto 2px;" />
+    <div style="border-top: 1px solid #333; width: ${is58 ? '30mm' : '38mm'}; margin: 0 auto 2px;"></div>
+    <div style="font-size: ${is58 ? '8.5px' : '9.5px'}; font-weight: 700;">Authorized Signature</div>
+  </div>
+
   <div class="footer">
     <p style="margin:2px 0;">Thank you for visiting Dr. Bharathi's Homeo Care!</p>
     <p style="margin:2px 0;">Get well soon • Natural &amp; Gentle Healing</p>
@@ -484,7 +490,13 @@ export const BillPrintModal = ({ bill, isOpen, onClose }) => {
                   <p>Support: +91 90258 54711</p>
                 </div>
                 <div className="text-center space-y-1">
-                  <div className="w-32 h-8 border-b border-slate-400 mx-auto" />
+                  <div className="w-36 h-12 border-b border-slate-400 mx-auto flex items-end justify-center pb-1">
+                    <img
+                      src={assets.doctorSignature}
+                      alt="Dr. K. Lakshmi Bharathi Signature"
+                      className="max-h-full max-w-full object-contain"
+                    />
+                  </div>
                   <p className="font-bold text-slate-800 text-[11px]">Authorized Signature</p>
                 </div>
               </div>
@@ -573,6 +585,17 @@ export const BillPrintModal = ({ bill, isOpen, onClose }) => {
                 </div>
 
                 <div className="border-t border-dashed border-slate-400 my-2.5" />
+
+                <div className="flex flex-col items-center my-2">
+                  <img
+                    src={assets.doctorSignature}
+                    alt="Dr. K. Lakshmi Bharathi Signature"
+                    className="h-9 max-w-[120px] object-contain"
+                  />
+                  <div className="w-28 border-t border-slate-500 mt-0.5 pt-0.5 text-center text-[9.5px] font-bold text-slate-800">
+                    Authorized Signature
+                  </div>
+                </div>
 
                 <div className="text-center text-[9.5px] text-slate-600 space-y-0.5">
                   <p className="font-bold">Thank you for visiting!</p>

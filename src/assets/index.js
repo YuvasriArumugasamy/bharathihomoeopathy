@@ -36,6 +36,7 @@ import clinicNightImg from './Bharathi Homoeopathy Clinic at Night.png';
 import clinicReceptionImg from './clinic/clinic-reception.jpg';
 import doctorConsultationImg from './clinic/doctor-consultation.jpg';
 import doctorClinicDeskImg from './clinic/doctor-clinic-desk.jpg';
+import doctorSignatureImg from './K. Lakshmi Bharathi Signature.png';
 
 export const assets = {
   logo: logoImg,
@@ -78,7 +79,8 @@ export const assets = {
   clinicNight: clinicNightImg,
   clinicReception: clinicReceptionImg,
   doctorConsultation: doctorConsultationImg,
-  doctorClinicDesk: doctorClinicDeskImg
+  doctorClinicDesk: doctorClinicDeskImg,
+  doctorSignature: doctorSignatureImg
 };
 
 export default assets;

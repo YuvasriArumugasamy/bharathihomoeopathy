@@ -218,7 +218,13 @@ export const OrderInvoiceModal = ({ order, isOpen, onClose }) => {
             </div>
 
             <div className="text-center space-y-1 print:space-y-0.5">
-              <div className="w-28 sm:w-32 h-8 sm:h-10 border-b border-slate-400 mx-auto print:h-6 print:w-28" />
+              <div className="w-32 sm:w-36 h-10 sm:h-12 border-b border-slate-400 mx-auto flex items-end justify-center pb-1 print:h-9 print:w-32">
+                <img
+                  src={assets.doctorSignature}
+                  alt="Dr. K. Lakshmi Bharathi Signature"
+                  className="max-h-full max-w-full object-contain"
+                />
+              </div>
               <p className="font-bold text-slate-800 text-[10.5px] sm:text-[11px] print:text-[9.5px]">Authorized Signature / Stamp</p>
               <p className="text-[9.5px] sm:text-[10px] text-slate-400 print:text-[8.5px]">Dr. Bharathi's Homoeo Care</p>
             </div>
