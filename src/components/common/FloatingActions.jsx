@@ -59,7 +59,7 @@ export const FloatingActions = () => {
     {
       id: 'whatsapp',
       label: 'WhatsApp',
-      href: 'https://wa.me/919025854711',
+      href: `https://wa.me/919025854711?text=${encodeURIComponent("Hello Dr. Bharathi's Homeo Care! I would like to enquire about a consultation / homeopathic medicines.")}`,
       target: '_blank',
       iconClass: 'fa-brands fa-whatsapp',
       circleBg: 'bg-gradient-to-tr from-[#16a34a] to-[#25D366] text-white shadow-[0_8px_20px_rgba(37,211,102,0.45)]',
