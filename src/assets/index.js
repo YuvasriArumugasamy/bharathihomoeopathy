@@ -29,6 +29,7 @@ import logoBg3Img from './logo bg 3.webp';
 import loginBgImg from './login bg.webp';
 
 import clinicPosterImg from './Bharathi Homoeopathy Clinic Promotional Poster.png';
+import clinicPoster2Img from './Dr Bharathi’s Homoeopathy Clinic Poster.png';
 import clinicNurseBabyImg from './Nurturing Nurse with Baby.png';
 import clinicCabinetImg from './Organised Homeopathic Medicine Cabinet.png';
 import clinicNightImg from './Bharathi Homoeopathy Clinic at Night.png';
@@ -71,6 +72,7 @@ export const assets = {
   p10: p10Img,
   p11: p11Img,
   clinicPoster: clinicPosterImg,
+  clinicPoster2: clinicPoster2Img,
   clinicNurseBaby: clinicNurseBabyImg,
   clinicCabinet: clinicCabinetImg,
   clinicNight: clinicNightImg,

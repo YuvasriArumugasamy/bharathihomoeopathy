@@ -23,6 +23,12 @@ const GALLERY_ITEMS = [
     subtitle: 'Chronic, Women, Child & Skin Care'
   },
   {
+    id: 'clinic-poster-overview',
+    src: assets.clinicPoster2,
+    title: 'Clinic Overview & Branches',
+    subtitle: 'Palayamkottai & Melapalayam, Tirunelveli'
+  },
+  {
     id: 'clinic-reception',
     src: assets.clinicReception,
     title: 'Patient Consultation & Reception',
